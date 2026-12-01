@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <assert.h>
 #include <unistd.h>
+#include <kmonitor.h>
 
 /* ------------- process/thread mechanism design&implementation -------------
 (an simplified Linux process/thread mechanism )
@@ -425,6 +426,98 @@ bad_fork_cleanup_proc:
 
 //lab5 function4 YOUR CODE
 
+/* do_exit：结束当前进程。参数 error_code 为退出码；正常情况下不返回。
+ * 先切回内核页表，再按引用计数释放用户映射与页表；将自身置为僵尸并通知父进程，
+ * 把所有子进程接入 initproc 的子进程链，最后调度。PCB 和内核栈由 do_wait 回收。 */
+int
+do_exit(int error_code)
+{
+    if (current == idleproc || current == initproc)
+    {
+        panic("idleproc or initproc exit.\n");
+    }
+    struct mm_struct *mm = current->mm;
+    if (mm != NULL)
+    {
+        write_csr(satp, ((uintptr_t)8 << 60) | (boot_pgdir_pa >> RISCV_PGSHIFT));
+        flush_tlb();
+        current->mm = NULL;
+        current->pgdir = boot_pgdir_pa;
+        if (mm_count_dec(mm) == 0)
+        {
+            exit_mmap(mm);
+            put_pgdir(mm);
+            mm_destroy(mm);
+        }
+    }
+
+    bool intr_flag;
+    local_intr_save(intr_flag);
+    current->state = PROC_ZOMBIE;
+    current->exit_code = error_code;
+    if (current->parent != NULL && current->parent->wait_state == WT_CHILD)
+    {
+        wakeup_proc(current->parent);
+    }
+    while (current->cptr != NULL)
+    {
+        struct proc_struct *proc = current->cptr;
+        current->cptr = proc->optr;
+        if (current->cptr != NULL)
+        {
+            current->cptr->yptr = NULL;
+        }
+        proc->parent = initproc;
+        proc->yptr = NULL;
+        proc->optr = initproc->cptr;
+        if (proc->optr != NULL)
+        {
+            proc->optr->yptr = proc;
+        }
+        initproc->cptr = proc;
+        if (proc->state == PROC_ZOMBIE && initproc->wait_state == WT_CHILD)
+        {
+            wakeup_proc(initproc);
+        }
+    }
+    local_intr_restore(intr_flag);
+    schedule();
+    panic("do_exit returned.\n");
+}
+
+/* do_yield：当前进程主动让出 CPU。无参数；返回 0。
+ * 标记需要重新调度，用户态系统调用返回路径会调用已有的 schedule。 */
+int
+do_yield(void)
+{
+    current->need_resched = 1;
+    return 0;
+}
+
+/* do_kill：请求终止 pid 指定的进程。参数 pid 为目标进程号；
+ * 成功返回 0，无效、系统进程或重复请求返回 -E_INVAL。
+ * 设置退出标记，并唤醒可中断睡眠者；目标在 trap 返回时执行 do_exit。 */
+int
+do_kill(int pid)
+{
+    bool intr_flag;
+    local_intr_save(intr_flag);
+    struct proc_struct *proc = find_proc(pid);
+    if (proc == NULL || proc == idleproc || proc == initproc ||
+        proc->state == PROC_ZOMBIE || (proc->flags & PF_EXITING))
+    {
+        local_intr_restore(intr_flag);
+        return -E_INVAL;
+    }
+    proc->flags |= PF_EXITING;
+    if (proc->state == PROC_SLEEPING && (proc->wait_state & WT_INTERRUPTED))
+    {
+        wakeup_proc(proc);
+    }
+    local_intr_restore(intr_flag);
+    return 0;
+}
+
 
 #define __KERNEL_EXECVE(name, binary, size) ({           \
     cprintf("kernel_execve: pid = %d, name = \"%s\".\n", \
@@ -484,7 +577,13 @@ init_main(void *arg)
     }
     cprintf("all user-mode processes have quit.\n");
     cprintf("init check memory pass.\n");
-    return 0;
+    /* 回收完成后进入内核监视器；initproc 保持存活，不触发非法退出。 */
+    kmonitor(NULL);
+    for (;;)
+    {
+        current->need_resched = 1;
+        schedule();
+    }
 }
 
 int

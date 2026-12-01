@@ -1,0 +1,49 @@
+
+obj/user/divzero.o:     file format elf64-littleriscv
+
+
+Disassembly of section .text.startup.main:
+
+0000000000000000 <main>:
+   0:	1141                	addi	sp,sp,-16
+   2:	e406                	sd	ra,8(sp)
+   4:	00000797          	auipc	a5,0x0
+			4: R_RISCV_PCREL_HI20	zero
+			4: R_RISCV_RELAX	*ABS*
+   8:	0007a783          	lw	a5,0(a5) # 4 <main+0x4>
+			8: R_RISCV_PCREL_LO12_I	.L0 
+			8: R_RISCV_RELAX	*ABS*
+   c:	4585                	li	a1,1
+   e:	02f5c5bb          	divw	a1,a1,a5
+
+0000000000000012 <.LVL0>:
+  12:	00000517          	auipc	a0,0x0
+			12: R_RISCV_PCREL_HI20	.LC0
+			12: R_RISCV_RELAX	*ABS*
+  16:	00050513          	mv	a0,a0
+			16: R_RISCV_PCREL_LO12_I	.L0 
+			16: R_RISCV_RELAX	*ABS*
+  1a:	2581                	sext.w	a1,a1
+  1c:	00000097          	auipc	ra,0x0
+			1c: R_RISCV_CALL_PLT	cprintf
+			1c: R_RISCV_RELAX	*ABS*
+  20:	000080e7          	jalr	ra # 1c <.LVL0+0xa>
+
+0000000000000024 <.LVL1>:
+  24:	00000617          	auipc	a2,0x0
+			24: R_RISCV_PCREL_HI20	.LC1
+			24: R_RISCV_RELAX	*ABS*
+  28:	00060613          	mv	a2,a2
+			28: R_RISCV_PCREL_LO12_I	.L0 
+			28: R_RISCV_RELAX	*ABS*
+  2c:	45b5                	li	a1,13
+  2e:	00000517          	auipc	a0,0x0
+			2e: R_RISCV_PCREL_HI20	.LC2
+			2e: R_RISCV_RELAX	*ABS*
+  32:	00050513          	mv	a0,a0
+			32: R_RISCV_PCREL_LO12_I	.L0 
+			32: R_RISCV_RELAX	*ABS*
+  36:	00000097          	auipc	ra,0x0
+			36: R_RISCV_CALL_PLT	__panic
+			36: R_RISCV_RELAX	*ABS*
+  3a:	000080e7          	jalr	ra # 36 <.LVL1+0x12>

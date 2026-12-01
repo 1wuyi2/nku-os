@@ -1,0 +1,62 @@
+
+OpenSBI v0.4 (Jul  2 2019 11:53:53)
+   ____                    _____ ____ _____
+  / __ \                  / ____|  _ \_   _|
+ | |  | |_ __   ___ _ __ | (___ | |_) || |
+ | |  | | '_ \ / _ \ '_ \ \___ \|  _ < | |
+ | |__| | |_) |  __/ | | |____) | |_) || |_
+  \____/| .__/ \___|_| |_|_____/|____/_____|
+        | |
+        |_|
+
+Platform Name          : QEMU Virt Machine
+Platform HART Features : RV64ACDFIMSU
+Platform Max HARTs     : 8
+Current Hart           : 0
+Firmware Base          : 0x80000000
+Firmware Size          : 112 KB
+Runtime SBI Version    : 0.1
+
+PMP0: 0x0000000080000000-0x000000008001ffff (A)
+PMP1: 0x0000000000000000-0xffffffffffffffff (A,R,W,X)
+DTB Init
+HartID: 0
+DTB Address: 0x82200000
+Physical Memory from DTB:
+  Base: 0x0000000080000000
+  Size: 0x0000000008000000 (128 MB)
+  End:  0x0000000087ffffff
+DTB init completed
+(THU.CST) os is loading ...
+
+Special kernel symbols:
+  entry  0xc020004a (virtual)
+  etext  0xc0207268 (virtual)
+  edata  0xc0294974 (virtual)
+  end    0xc0298e38 (virtual)
+Kernel executable memory footprint: 612KB
+memory management: default_pmm_manager
+check_alloc_page() succeeded!
+check_pgdir() succeeded!
+check_boot_pgdir() succeeded!
+use SLOB allocator
+kmalloc_init() succeeded!
+check_vma_struct() succeeded!
+check_vmm() succeeded.
+++ setup timer interrupts
+[Lab5 F3] eager copy and unmapped hole PASS
+[COW demo] After fork: same page, refs=2, parent W=0 COW=1, child W=0 COW=1
+[COW demo] After child write: separate pages, parent=0x21, child=0x31
+[COW demo] Parent writes next: same frame, refs=1, W=1 COW=0
+[COW demo] Read-only write rejected: page still holds 0x42
+[COW demo] Cross-page write with unmapped second page leaves first byte unchanged PASS
+[Lab5 F3] fork tree/trapframe, COW split/exclusive/OOM/read-only PASS
+[Lab5 F3] CLONE_VM, multiple forks and safe kernel writes PASS
+[COW demo] Cross-page COW allocation failure preserves data; retry succeeds PASS
+[Lab5 F3] allocation rollback and process limit PASS
+[Lab5 F3] page-table cleanup and baseline free-page count PASS
+[Lab5 F3] real U-mode store fault/retry and parent isolation PASS
+[Lab5 F3] real user fork syscall and both return values PASS
+[Lab5 F3] do_wait status write preserves COW isolation PASS
+[Lab5 F3] ALL TESTS PASS
+

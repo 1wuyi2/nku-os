@@ -112,6 +112,11 @@ void kmonitor(struct trapframe *tf)
                 break;
             }
         }
+        else
+        {
+            /* 串口无输入时退出监视器，避免不断打印提示符。 */
+            break;
+        }
     }
 }
 

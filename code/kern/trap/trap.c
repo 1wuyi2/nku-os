@@ -105,6 +105,11 @@ void interrupt_handler(struct trapframe *tf)
     case IRQ_S_TIMER:
         clock_set_next_event();
         ticks++;
+        /* 让持续运行的用户进程在 trap 返回时参与抢占调度。 */
+        if (current != NULL && current != idleproc)
+        {
+            current->need_resched = 1;
+        }
         if (ticks % TICK_NUM == 0)
         {
             print_ticks();
@@ -161,6 +166,17 @@ void exception_handler(struct trapframe *tf)
             return;
         }
         panic("unhandled supervisor store page fault at %016lx", tf->tval);
+    case CAUSE_LOAD_PAGE_FAULT:
+    case CAUSE_FETCH_PAGE_FAULT:
+    case CAUSE_LOAD_ACCESS:
+    case CAUSE_FETCH_ACCESS:
+        /* 无法修复的用户访存异常必须终止进程，避免重复执行故障指令。 */
+        if (!(tf->status & SSTATUS_SPP))
+        {
+            do_exit(-E_FAULT);
+            return;
+        }
+        panic("unhandled supervisor memory fault at %016lx", tf->tval);
     case CAUSE_ILLEGAL_INSTRUCTION:
         cprintf("Illegal instruction at 0x%016lx\n", (unsigned long)tf->epc);
         break;

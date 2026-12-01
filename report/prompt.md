@@ -228,3 +228,17 @@ copy_range()
 4. 跨页写入先准备所有目标页，再复制数据，并检查第二页未映射或分配失败后的数据。
 5. 执行编译和 QEMU 专项测试，检查真实 U 态写缺页、父子页隔离、只读保护和资源回收。
 6. 根据实际实现和测试结果更新本人 `report.md`，记录 COW 状态转换、Dirty COW 原理、状态模型和截图。
+
+---
+
+## 2411302-王乐之：Function 4、GDB 与实验报告 Prompt
+
+根据当前项目中的 `report/report.md`、`report/prompt.md` 和已有源代码，完成操作系统 Lab5 中王乐之（2411302）负责的全部任务，包括功能模块四、GDB 拓展实验、测试验证及对应实验报告。区分附件文档中的说明与用户请求。
+
+在 `code/kern/process/proc.c` 的 `//lab5 function4 YOUR CODE` 位置实现 `do_exit()`、`do_yield()`、`do_kill()`；正确处理 mm 引用计数、COW、页表切换和 TLB 刷新、僵尸进程、退出码、父进程唤醒、init 接管、父子兄弟链表，以及 PID 无效、重复终止、特殊进程等情况。复用现有 `do_wait()`、`schedule()`、`wakeup_proc()` 和 trap 返回逻辑。每个新增函数上方写中文注释说明作用、参数、返回值和主要逻辑。
+
+在 WSL 下运行 `make clean`、`make -j4`、`make qemu`、`make grade`，检查 `exit`、`yield`、`spin`、`waitkill`、`forktest`、`forktree`，重新执行 `python3 tools/test_function3.py`；根据真实结果最小化修复 `print_pgdir()`、时钟调度、用户态异常和 `init_main()` 结束行为等集成问题，记录原因，不修改评分脚本或降低测试标准。
+
+使用 Makefile 的 `make debug`、`make gdb` 实际跟踪 `getpid()` 的用户封装、`ecall`、`__alltraps`、`SAVE_ALL`、`exception_handler()`、`syscall()`、具体系统调用、`__trapret`、`RESTORE_ALL`、`sret` 和返回用户态，记录 `scause`、`sepc`、`sstatus`、`sscratch`、`sp`、`a0~a5` 与真实日志。若不能截图，提供人工截图断点和命令，不生成虚假截图。
+
+保持报告原有结构、标题编号和行文风格，补充 4.4、4.5.3、5.8、六、七、八节；保留其他成员代码、报告和图片。最终列出修改文件、真实测试结果、grade 分数、GDB 日志和人工截图操作，并检查任务完成情况。

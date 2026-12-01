@@ -12,6 +12,41 @@
 #include <sync.h>
 #include <vmm.h>
 #include <riscv.h>
+#include <proc.h>
+
+/* 输出当前进程 Sv39 用户页表中的有效叶项，供 SYS_pgdir 诊断。 */
+void print_pgdir(void)
+{
+    pde_t *root = current != NULL && current->mm != NULL
+                      ? KADDR(current->pgdir) : boot_pgdir_va;
+    cprintf("page table of pid %d:\n", current != NULL ? current->pid : -1);
+    for (size_t i = 0; i < NPTEENTRY / 2; i++)
+    {
+        if (!(root[i] & PTE_V)) continue;
+        uintptr_t va1 = i << 30;
+        if (root[i] & (PTE_R | PTE_W | PTE_X))
+        {
+            cprintf("  va 0x%016lx pte 0x%016lx\n", va1, root[i]);
+            continue;
+        }
+        pde_t *middle = KADDR(PDE_ADDR(root[i]));
+        for (size_t j = 0; j < NPTEENTRY; j++)
+        {
+            if (!(middle[j] & PTE_V)) continue;
+            uintptr_t va0 = va1 | (j << 21);
+            if (middle[j] & (PTE_R | PTE_W | PTE_X))
+            {
+                cprintf("  va 0x%016lx pte 0x%016lx\n", va0, middle[j]);
+                continue;
+            }
+            pte_t *table = KADDR(PDE_ADDR(middle[j]));
+            for (size_t k = 0; k < NPTEENTRY; k++)
+                if (table[k] & PTE_V)
+                    cprintf("  va 0x%016lx pte 0x%016lx\n",
+                            va0 | (k << PGSHIFT), table[k]);
+        }
+    }
+}
 
 // virtual address of physical page array
 struct Page *pages;
