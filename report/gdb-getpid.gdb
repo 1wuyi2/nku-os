@@ -2,7 +2,7 @@ set pagination off
 set confirm off
 break *0x80200000
 continue
-break *0x8000a0 if $a0 == 18
+break *0x8000a2 if $a0 == 18
 continue
 printf "\n=== user ecall ===\n"
 info registers pc sp a0 a1 a2 a3 a4 a5
@@ -31,7 +31,7 @@ printf "\n=== trap return ===\n"
 info registers pc scause sepc sstatus sscratch sp a0 a1 a2 a3 a4 a5
 p *current->tf
 x/8i $pc
-break *0x8000a4
+break *0x8000a6
 continue
 printf "\n=== user resumed ===\n"
 info registers pc scause sepc sstatus sscratch sp a0 a1 a2 a3 a4 a5

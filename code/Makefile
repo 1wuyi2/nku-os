@@ -33,6 +33,7 @@ HOSTCFLAGS	:= -Wall -O2
 GDB		:= $(shell command -v $(GCCPREFIX)gdb || echo tools/riscv-gdb.sh)
 
 CC		:= $(GCCPREFIX)gcc
+USER_CC		?= $(CC)
 CFLAGS  := -mcmodel=medany -O2 -std=gnu99 -Wno-unused
 CFLAGS	+= -fno-builtin -Wall -nostdinc $(DEFS)
 CFLAGS	+= -fno-stack-protector -ffunction-sections -fdata-sections
@@ -112,8 +113,8 @@ ULIBDIR		+= user/libs
 UCFLAGS		+= $(addprefix -I,$(UINCLUDE))
 USER_BINS	:=
 
-$(call add_files_cc,$(call listf_cc,$(ULIBDIR)),ulibs,$(UCFLAGS))
-$(call add_files_cc,$(call listf_cc,$(USRCDIR)),uprog,$(UCFLAGS))
+$(call add_files,$(call listf_cc,$(ULIBDIR)),$(USER_CC),$(CFLAGS) $(UCFLAGS),ulibs)
+$(call add_files,$(call listf_cc,$(USRCDIR)),$(USER_CC),$(CFLAGS) $(UCFLAGS),uprog)
 
 UOBJS	:= $(call read_packet,ulibs libs)
 

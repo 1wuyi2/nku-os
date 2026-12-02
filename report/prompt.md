@@ -242,3 +242,7 @@ copy_range()
 使用 Makefile 的 `make debug`、`make gdb` 实际跟踪 `getpid()` 的用户封装、`ecall`、`__alltraps`、`SAVE_ALL`、`exception_handler()`、`syscall()`、具体系统调用、`__trapret`、`RESTORE_ALL`、`sret` 和返回用户态，记录 `scause`、`sepc`、`sstatus`、`sscratch`、`sp`、`a0~a5` 与真实日志。若不能截图，提供人工截图断点和命令，不生成虚假截图。
 
 保持报告原有结构、标题编号和行文风格，补充 4.4、4.5.3、5.8、六、七、八节；保留其他成员代码、报告和图片。最终列出修改文件、真实测试结果、grade 分数、GDB 日志和人工截图操作，并检查任务完成情况。
+
+### 后续纠正要求（2026-12-02）
+
+用户指出：不得修改 `divzero.c` 等测试文件；尝试低版本 GCC 编译原测试，并实际完成 GDB 截图。按此要求恢复原版测试源文件、使用 GCC 9 编译用户程序、重新运行真实评分，保存真实 GDB 终端截图并同步修订报告。

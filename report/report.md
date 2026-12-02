@@ -43,12 +43,12 @@
 - [x] 功能模块四：进程退出、让出与终止
 - [x] 用户程序预加载方式分析
 - [x] Copy on Write 实现与 Dirty COW 原理分析、写入隔离验证
-- [x] GDB 系统调用调试（真实日志；截图待人工截取）
+- [x] GDB 系统调用调试（真实日志与三张终端截图）
 - [x] 完成实验代码整合
 - [x] 完成编译验证
 - [x] 完成 QEMU 运行验证
 - [x] 完成官方测试（实际 130/130，见 6.3）
-- [x] 完成实验报告（真实截图待人工补充）
+- [x] 完成实验报告（真实截图已补充）
 - [x] 整理实际使用的 Prompt
 
 ### 报告分工
@@ -1317,13 +1317,19 @@ Dirty COW（CVE-2016-5195）源于 Linux 在处理私有只读映射的写时复
 
 **负责人：2411302-王乐之**
 
-在 WSL 中用 `make QEMU=/home/wlz/.local/opt/qemu-4.1.1/bin/qemu-system-riscv64 debug` 启动暂停的 QEMU，另一个终端执行 `make gdb < ../report/gdb-getpid.gdb > ../report/gdb-getpid.log 2>&1`。脚本先在物理入口 `0x80200000` 停下，再在用户封装的 `ecall` 地址 `0x8000a0` 设置条件 `$a0 == 18`（`SYS_getpid`），随后依次停在 `__alltraps`、`exception_handler`、`sys_getpid`、`__trapret` 以及用户返回地址 `0x8000a4`。日志是真实 GDB 输出；断点和观察命令完整保存在 `report/gdb-getpid.gdb`。
+在 WSL 中用 `make QEMU=/home/wlz/.local/opt/qemu-4.1.1/bin/qemu-system-riscv64 debug` 启动暂停的 QEMU，另一个终端执行 `make gdb < ../report/gdb-getpid.gdb > ../report/gdb-getpid.log 2>&1`。脚本先在物理入口 `0x80200000` 停下，再在 GCC 9 编译的用户封装 `ecall` 地址 `0x8000a2` 设置条件 `$a0 == 18`（`SYS_getpid`），随后依次停在 `__alltraps`、`exception_handler`、`sys_getpid`、`__trapret` 以及用户返回地址 `0x8000a6`。日志是真实 GDB 输出；断点和观察命令完整保存在 `report/gdb-getpid.gdb`。
 
-在用户 `ecall` 处，`a0=0x12` 即系统调用号 18；其余 `a1~a5` 是封装按约定装载的参数槽，`getpid()` 不使用它们。`__alltraps` 入口的 `scause=8` 表示 U Mode 的环境调用，`sepc=0x8000a0` 指向尚未执行完的 `ecall`，`sp=0x7fffff50` 为用户栈，`sscratch=0xffffffffc049c000` 保存内核栈顶。`SAVE_ALL` 交换栈指针、在内核栈上构造 36 个寄存器槽位的 TrapFrame，并清空 `sscratch`；到 `exception_handler` 时 `sp=0xffffffffc049bec0`、`sscratch=0`，TrapFrame 中保留 `gpr.sp=0x7fffff50`、`gpr.a0=18`、`cause=8`。
+在用户 `ecall` 处，`a0=0x12` 即系统调用号 18；其余 `a1~a5` 是封装按约定装载的参数槽，`getpid()` 不使用它们。`__alltraps` 入口的 `scause=8` 表示 U Mode 的环境调用，`sepc=0x8000a2` 指向尚未执行完的 `ecall`，`sp=0x7fffff50` 为用户栈，`sscratch=0xffffffffc04a2000` 保存内核栈顶。`SAVE_ALL` 交换栈指针、在内核栈上构造 36 个寄存器槽位的 TrapFrame，并清空 `sscratch`；到 `exception_handler` 时 `sp=0xffffffffc04a1ec0`、`sscratch=0`，TrapFrame 中保留 `gpr.sp=0x7fffff50`、`gpr.a0=18`、`cause=8`。
 
-`exception_handler()` 将 TrapFrame 的 `epc` 从 `0x8000a0` 加 4 到 `0x8000a4`，因为 `ecall` 是 4 字节指令，返回后必须执行下一条指令，避免重复调用。`syscall()` 依据保存的 `gpr.a0` 分发到 `sys_getpid()`；GDB 的 `finish` 显示函数返回 2，即当前进程 PID。`__trapret` 前 TrapFrame 的 `gpr.a0=2`、`epc=0x8000a4`。陷入时 `sstatus.SPP=0` 表示来自 U Mode，`SPIE=1` 保存原中断使能；`RESTORE_ALL` 重新写入保存的 `sstatus`、`sepc` 和各通用寄存器，恢复用户 `sp`，`sret` 按 SPP 回到 U Mode，并按 SPIE 恢复中断使能。用户返回断点实测 `pc=0x8000a4`、`sp=0x7fffff50`、`a0=2`。该位置 GDB 远程目标无法读取 S 态 CSR，日志中显示相应的 remote failure，不影响前述 S 态观察。
+`exception_handler()` 将 TrapFrame 的 `epc` 从 `0x8000a2` 加 4 到 `0x8000a6`，因为 `ecall` 是 4 字节指令，返回后必须执行下一条指令，避免重复调用。`syscall()` 依据保存的 `gpr.a0` 分发到 `sys_getpid()`；GDB 的 `finish` 显示函数返回 2，即当前进程 PID。`__trapret` 前 TrapFrame 的 `gpr.a0=2`、`epc=0x8000a6`。陷入时 `sstatus.SPP=0` 表示来自 U Mode，`SPIE=1` 保存原中断使能；`RESTORE_ALL` 重新写入保存的 `sstatus`、`sepc` 和各通用寄存器，恢复用户 `sp`，`sret` 按 SPP 回到 U Mode，并按 SPIE 恢复中断使能。用户返回断点实测 `pc=0x8000a6`、`sp=0x7fffff50`、`a0=2`。该位置 GDB 远程目标无法读取 S 态 CSR，日志中显示相应的 remote failure，不影响前述 S 态观察。
 
-本环境未获取桌面截图，未生成图片。人工截图可在 `make gdb` 中依次使用 `break *0x8000a0 if $a0 == 18`、`break __alltraps`、`break sys_getpid`、`break __trapret`、`break *0x8000a4`，每次 `continue` 后执行 `info registers pc scause sepc sstatus sscratch sp a0 a1 a2 a3 a4 a5` 和 `p *current->tf`；分别截取用户 `ecall`、内核 TrapFrame、返回用户态三个真实画面，保存到 `report/figures/`。
+在 WSLg 的 Zutty 终端运行真实 `make gdb` 会话，用 `xwd` 捕获窗口，再仅进行 XWD 到 PNG 的格式转换。下列三张均为真实断点截图；复现脚本见 `report/gdb-shot-*.gdb`，原始寄存器日志见 `report/gdb-getpid.log`。
+
+![用户态 getpid ecall 断点](figures/wanglezhi-getpid-ecall.png)
+
+![__alltraps 与 SAVE_ALL 后的 TrapFrame](figures/wanglezhi-getpid-trap.png)
+
+![__trapret 和 sret 后用户返回断点](figures/wanglezhi-getpid-return.png)
 
 ---
 
@@ -1453,21 +1459,32 @@ COW 把进程的逻辑写权限与 PTE 的当前写权限分开。写缺页时�
 
 ## 6.1 编译验证
 
-在本项目 `code/` 实际执行 `make clean` 和 `make -j4`，最终链接并生成 `bin/ucore.img`；日志见 `report/make-clean.log`、`report/make-build.log`。首次链接暴露 `print_pgdir()` 缺少定义，补充实际 Sv39 用户页表遍历后通过。编译仍有原有 `testbss.c` 越界用例警告，不影响镜像生成。
+在本项目 `code/` 实际执行 `make clean` 和 `make -j4`，最终链接并生成 `bin/ucore.img`；混合编译日志见 `report/make-clean.log`、`report/make-build.log`。首次链接暴露 `print_pgdir()` 缺少定义，补充实际 Sv39 用户页表遍历后通过。编译仍有原有 `testbss.c` 越界用例警告，不影响镜像生成。
 
 ---
 
 ## 6.2 QEMU 运行验证
 
-本机 QEMU 8.2.2 的 `make qemu` 只显示 OpenSBI，未进入内核；改用本机已有 QEMU 4.1.1 执行 `make QEMU=/home/wlz/.local/opt/qemu-4.1.1/bin/qemu-system-riscv64 qemu` 后，观察到 `hello pass.`、`all user-mode processes have quit.`、`init check memory pass.`。通过 `timeout` 停止持续运行的监视器，原始输出见 `report/qemu.log`。时钟中断补上 `need_resched`，使 `spin` 可被抢占；init 回收完用户进程后进入监视器，保持系统进程存活。监视器在串口无输入时退出，避免反复打印 `K>`，init 随后留在调度循环。无法恢复的用户读/取指缺页改为进程退出，避免重复触发同一故障。
+本机 QEMU 8.2.2 的 `make qemu` 只显示 OpenSBI，未进入内核；改用本机已有 QEMU 4.1.1 执行 `make QEMU=/home/wlz/.local/opt/qemu-4.1.1/bin/qemu-system-riscv64 qemu` 后，观察到 `hello pass.`、`all user-mode processes have quit.`、`init check memory pass.`。通过 `timeout` 停止持续运行的监视器，混合编译的原始输出见 `report/qemu.log`。时钟中断补上 `need_resched`，使 `spin` 可被抢占；init 回收完用户进程后进入监视器，保持系统进程存活。监视器在串口无输入时退出，避免反复打印 `K>`，init 随后留在调度循环。无法恢复的用户读/取指缺页改为进程退出，避免重复触发同一故障。
 
 ---
 
 ## 6.3 官方测试
 
-单独运行的 `report/divzero.log` 记录 `value is -1.` 与 `init check memory pass.`，可与最终评分和 `report/divzero-disasm.log` 交叉核对。
+复现命令（首次先准备本地 GCC 9；交叉汇编器仍使用系统 RISC-V binutils）：
 
-实际执行 `make QEMU=/home/wlz/.local/opt/qemu-4.1.1/bin/qemu-system-riscv64 grade`，完整评分日志见 `report/grade.log`，**Total Score: 130/130**。`badsegment`、`divzero`、`softint`、`faultread`、`faultreadkernel`、`hello`、`testbss`、`pgdir`、`yield`、`badarg`、`exit`、`spin`、`forktest` 的检查均为 OK。首次评分为 123/130，唯一差异是 `divzero` 输出 `value is 0.` 而预期 `-1`。检查汇编发现 GCC 13 即使在 `-O0` 下也将 C 表达式 `1 / zero` 化简，没有生成除法指令；C 语言除零本身是未定义行为。为使该用例实际检验 RISC-V 的除零结果，`user/divzero.c` 改为执行 `divw` 并继续打印运算结果，原有 `panic("FAIL: T.T")` 保留；最终构建的反汇编见 `report/divzero-disasm.log`。重新运行完整评分达到 130/130；未改评分脚本、断言或预置输出。评分脚本调用无 ELF 的 GDB 时需预先设置 RISC-V 架构，因此 Makefile 在缺少交叉 GDB 时使用 `tools/riscv-gdb.sh` 包装 `gdb-multiarch`。该脚本只设置架构，不改变评分逻辑。
+```bash
+./code/tools/setup-gcc9-local.sh
+export LAB5_GCC9_ROOT="$(pwd)/.toolchains/gcc9/root"
+cd code
+make clean
+make -j4 USER_CC=tools/gcc9-user.sh
+make USER_CC=tools/gcc9-user.sh QEMU=/home/wlz/.local/opt/qemu-4.1.1/bin/qemu-system-riscv64 grade
+```
+
+原版 `user/divzero.c` 保持不变。GCC 9 编译的 `report/divzero-disasm.log` 含真实 `divw` 指令，可与最终评分交叉核对。
+
+使用 GCC 13 编译内核、GCC 9 编译用户程序，并使用 QEMU 4.1.1，实际运行完整 `make grade`，日志见 `report/grade.log`，**Total Score: 130/130**。`badsegment`、`divzero`、`softint`、`faultread`、`faultreadkernel`、`hello`、`testbss`、`pgdir`、`yield`、`badarg`、`exit`、`spin`、`forktest` 均为 OK。最初 GCC 13 对原版 `1 / zero` 生成的代码不含除法指令，导致 `divzero` 输出 0。GCC 9 对同一原版文件生成 `divw`，QEMU 实际运行得到评分预期的 -1。此次纠正撤销了先前对测试文件的改写；没有修改评分脚本或断言。Makefile 增加 `USER_CC` 供用户程序选择编译器，内核继续使用原交叉编译器。GCC 9 从 Ubuntu 软件源下载并解压到本项目 `.toolchains/gcc9/`，未纳入 Git；以 `USER_CC="<GCC 9 可执行文件> -B<其 cc1 与交叉 as 所在目录>"` 传给 `make` 即可复现。评分脚本调用无 ELF 的 GDB 时需预先设置 RISC-V 架构，因此 Makefile 在缺少交叉 GDB 时使用 `tools/riscv-gdb.sh` 包装 `gdb-multiarch`，不改变评分逻辑。
 
 ---
 
@@ -1491,16 +1508,16 @@ COW 把进程的逻辑写权限与 PTE 的当前写权限分开。写缺页时�
 
 ### GDB 系统调用调试
 
-真实 `getpid()` 跟踪已完成，执行命令、寄存器和 TrapFrame 数值见 4.5.3；原始日志为 `report/gdb-getpid.log`。人工截图仍需按 4.5.3 给出的断点与命令，在可截图终端中保存真实画面。
+真实 `getpid()` 跟踪已完成，执行命令、寄存器和 TrapFrame 数值见 4.5.3；原始日志为 `report/gdb-getpid.log`，三张真实终端截图已保存至 `report/figures/`。
 
 ---
 
 # 七、实验结果
 
-实际 GDB 跟踪确认用户 `a0=18` 的 `ecall` 进入内核，`scause=8`，用户栈切换到内核栈，`sys_getpid()` 返回 PID 2，`sret` 后用户 PC 到 `0x8000a4` 且 `a0=2`。QEMU 的 `hello` 完成加载与退出；官方 `exit`、`yield`、`spin`、`forktest` 等全部为 OK，COW 专项回归全部通过。手动 `waitkill` 观察到 `kill parent ok.`、`kill child1 ok.`，`forktree` 产生多层进程并最终打印 `init check memory pass.`，未见进程恐慌。官方最终 **130/130**。真实 GDB 截图需人工补充。
+实际 GDB 跟踪确认用户 `a0=18` 的 `ecall` 进入内核，`scause=8`，用户栈切换到内核栈，`sys_getpid()` 返回 PID 2，`sret` 后用户 PC 到 `0x8000a6` 且 `a0=2`。QEMU 的 `hello` 完成加载与退出；官方 `exit`、`yield`、`spin`、`forktest` 等全部为 OK，COW 专项回归全部通过。手动 `waitkill` 观察到 `kill parent ok.`、`kill child1 ok.`，`forktree` 产生多层进程并最终打印 `init check memory pass.`，未见进程恐慌。原测试文件不变时官方最终 **130/130**；三张真实 GDB 截图见 4.5.3。
 
 ---
 
 # 八、实验总结
 
-本次进程控制实现使用户进程能够通过 `exit` 释放地址空间、通过 `wait` 回收僵尸 PCB、通过 `yield` 主动让出 CPU，并通过 `kill` 请求目标在安全的 trap 返回路径退出。实现中最关键的是先切回内核页表再释放可能被 COW 共享的用户页，以及在父进程退出时保持 init 接管链表的一致性。集成验证同时补齐了页表诊断、时钟抢占、用户读缺页终止和 init 收尾行为；各改动均由实际构建或运行问题触发。GDB 跟踪把用户封装、TrapFrame、系统调用分发与 `sret` 串成了可核对的完整路径。修正 `divzero` 的未定义行为后，真实硬件除法测试和官方评分均通过；实验截图需在终端人工截取真实画面。
+本次进程控制实现使用户进程能够通过 `exit` 释放地址空间、通过 `wait` 回收僵尸 PCB、通过 `yield` 主动让出 CPU，并通过 `kill` 请求目标在安全的 trap 返回路径退出。实现中最关键的是先切回内核页表再释放可能被 COW 共享的用户页，以及在父进程退出时保持 init 接管链表的一致性。集成验证同时补齐了页表诊断、时钟抢占、用户读缺页终止和 init 收尾行为；各改动均由实际构建或运行问题触发。GDB 跟踪把用户封装、TrapFrame、系统调用分发与 `sret` 串成了可核对的完整路径。恢复原版测试文件并改用 GCC 9 编译用户程序后，真实硬件除法测试和官方评分均通过；实验截图由真实终端抓取并保存。

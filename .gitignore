@@ -1,3 +1,5 @@
 # uCore build outputs
 code/bin/
 code/obj/
+.toolchains/
+report/figures/*.xwd

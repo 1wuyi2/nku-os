@@ -32,9 +32,9 @@ DTB init completed
 Special kernel symbols:
   entry  0xc020004a (virtual)
   etext  0xc0205c9c (virtual)
-  edata  0xc02915f8 (virtual)
-  end    0xc0295aa0 (virtual)
-Kernel executable memory footprint: 599KB
+  edata  0xc02977b0 (virtual)
+  end    0xc029bc58 (virtual)
+Kernel executable memory footprint: 624KB
 memory management: default_pmm_manager
 check_alloc_page() succeeded!
 check_pgdir() succeeded!
@@ -46,7 +46,7 @@ check_vmm() succeeded.
 ++ setup timer interrupts
 kernel_execve: pid = 2, name = "divzero".
 value is -1.
-user panic at user/divzero.c:13:
+user panic at user/divzero.c:9:
     FAIL: T.T
 
 all user-mode processes have quit.
@@ -55,4 +55,5 @@ Welcome to the kernel debug monitor!!
 Type 'help' for a list of commands.
 K> 100 ticks
 100 ticks
-qemu-system-riscv64: terminating on signal 15 from pid 1111 (make)
+100 ticks
+qemu-system-riscv64: terminating on signal 15 from pid 1098 (timeout)

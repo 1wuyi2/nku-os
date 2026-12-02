@@ -26,13 +26,13 @@ Remote debugging using localhost:1234
 (gdb) Continuing.
 
 Breakpoint 1, 0x0000000080200000 in ?? ()
-(gdb) Breakpoint 2 at 0x8000a0
+(gdb) Breakpoint 2 at 0x8000a2
 (gdb) Continuing.
 
-Breakpoint 2, 0x00000000008000a0 in ?? ()
+Breakpoint 2, 0x00000000008000a2 in ?? ()
 (gdb) 
 === user ecall ===
-(gdb) pc             0x8000a0	0x8000a0
+(gdb) pc             0x8000a2	0x8000a2
 sp             0x7fffff50	0x7fffff50
 a0             0x12	18
 a1             0xa	10
@@ -49,9 +49,9 @@ Breakpoint 3, __alltraps () at kern/trap/trapentry.S:119
 === alltraps before SAVE_ALL ===
 (gdb) pc             0xffffffffc0200e24	0xffffffffc0200e24 <__alltraps>
 scause         0x8	8
-sepc           0x8000a0	8388768
+sepc           0x8000a2	8388770
 sstatus        0x8000000000046020	-9223372036854489056
-sscratch       0xffffffffc049c000	-1068908544
+sscratch       0xffffffffc04a2000	-1068883968
 sp             0x7fffff50	0x7fffff50
 a0             0x12	18
 a1             0xa	10
@@ -62,56 +62,56 @@ a5             0xf	15
 (gdb) Breakpoint 4 at 0xffffffffc0200cae: file kern/trap/trap.c, line 153.
 (gdb) Continuing.
 
-Breakpoint 4, exception_handler (tf=0xffffffffc049bee0) at kern/trap/trap.c:153
+Breakpoint 4, exception_handler (tf=0xffffffffc04a1ee0) at kern/trap/trap.c:153
 153	    switch (tf->cause)
 (gdb) 
 === exception handler after SAVE_ALL ===
 (gdb) pc             0xffffffffc0200cae	0xffffffffc0200cae <exception_handler>
 scause         0x8	8
-sepc           0x8000a0	8388768
+sepc           0x8000a2	8388770
 sstatus        0x8000000000046020	-9223372036854489056
 sscratch       0x0	0
-sp             0xffffffffc049bec0	0xffffffffc049bec0
-a0             0xffffffffc049bee0	-1068908832
+sp             0xffffffffc04a1ec0	0xffffffffc04a1ec0
+a0             0xffffffffc04a1ee0	-1068884256
 a1             0xa	10
 a2             0x800638	8390200
 a3             0x8	8
-a4             0xffffffffc0496250	-1068932528
+a4             0xffffffffc049c250	-1068907952
 a5             0xf	15
-(gdb) $1 = {gpr = {zero = 0, ra = 8389882, sp = 2147483472, gp = 0, tp = 0, t0 = 0, 
+(gdb) $1 = {gpr = {zero = 0, ra = 8389884, sp = 2147483472, gp = 0, tp = 0, t0 = 0, 
     t1 = 2147483560, t2 = 0, s0 = 0, s1 = 0, a0 = 18, a1 = 10, a2 = 8390200, 
     a3 = 2147483560, a4 = 0, a5 = 15, a6 = 0, a7 = 0, s2 = 0, s3 = 0, s4 = 0, 
-    s5 = 0, s6 = 0, s7 = 0, s8 = 0, s9 = 0, s10 = 0, s11 = 0, t3 = 0, t4 = 0, 
-    t5 = 0, t6 = 0}, status = 9223372036855062560, epc = 8388768, tval = 0, 
-  cause = 8}
+    s5 = 0, s6 = 0, s7 = 0, s8 = 0, s9 = 0, s10 = 0, s11 = 0, t3 = 8390200, 
+    t4 = 0, t5 = 0, t6 = 0}, status = 9223372036855062560, epc = 8388770, 
+  tval = 0, cause = 8}
 (gdb) Breakpoint 5 at 0xffffffffc0205666: file kern/syscall/syscall.c, line 93.
 (gdb) Continuing.
 
-Breakpoint 5, sys_getpid (arg=0xffffffffc049be88) at kern/syscall/syscall.c:93
+Breakpoint 5, sys_getpid (arg=0xffffffffc04a1e88) at kern/syscall/syscall.c:93
 93	    return current->pid;
 (gdb) 
 === sys_getpid entry ===
 (gdb) pc             0xffffffffc0205666	0xffffffffc0205666 <sys_getpid>
 scause         0x8	8
-sepc           0x8000a0	8388768
+sepc           0x8000a2	8388770
 sstatus        0x8000000000046020	-9223372036854489056
 sscratch       0x0	0
-sp             0xffffffffc049be80	0xffffffffc049be80
-a0             0xffffffffc049be88	-1068908920
+sp             0xffffffffc04a1e80	0xffffffffc04a1e80
+a0             0xffffffffc04a1e88	-1068884344
 a1             0x7fffffa8	2147483560
 a2             0x0	0
 a3             0xf	15
 a4             0xffffffffc0207798	-1071614056
 a5             0xffffffffc0205666	-1071622554
 (gdb) $2 = 2
-(gdb) $3 = {gpr = {zero = 0, ra = 8389882, sp = 2147483472, gp = 0, tp = 0, t0 = 0, 
+(gdb) $3 = {gpr = {zero = 0, ra = 8389884, sp = 2147483472, gp = 0, tp = 0, t0 = 0, 
     t1 = 2147483560, t2 = 0, s0 = 0, s1 = 0, a0 = 18, a1 = 10, a2 = 8390200, 
     a3 = 2147483560, a4 = 0, a5 = 15, a6 = 0, a7 = 0, s2 = 0, s3 = 0, s4 = 0, 
-    s5 = 0, s6 = 0, s7 = 0, s8 = 0, s9 = 0, s10 = 0, s11 = 0, t3 = 0, t4 = 0, 
-    t5 = 0, t6 = 0}, status = 9223372036855062560, epc = 8388772, tval = 0, 
-  cause = 8}
-(gdb)    0x8000a0:	ecall
-(gdb) Run till exit from #0  sys_getpid (arg=0xffffffffc049be88)
+    s5 = 0, s6 = 0, s7 = 0, s8 = 0, s9 = 0, s10 = 0, s11 = 0, t3 = 8390200, 
+    t4 = 0, t5 = 0, t6 = 0}, status = 9223372036855062560, epc = 8388774, 
+  tval = 0, cause = 8}
+(gdb)    0x8000a2:	ecall
+(gdb) Run till exit from #0  sys_getpid (arg=0xffffffffc04a1e88)
     at kern/syscall/syscall.c:93
 0xffffffffc02057ac in syscall () at kern/syscall/syscall.c:131
 131	}
@@ -129,22 +129,22 @@ Breakpoint 6, __trapret () at kern/trap/trapentry.S:128
 === trap return ===
 (gdb) pc             0xffffffffc0200e94	0xffffffffc0200e94 <__trapret>
 scause         0x8	8
-sepc           0x8000a0	8388768
+sepc           0x8000a2	8388770
 sstatus        0x8000000000046020	-9223372036854489056
 sscratch       0x0	0
-sp             0xffffffffc049bee0	0xffffffffc049bee0
+sp             0xffffffffc04a1ee0	0xffffffffc04a1ee0
 a0             0x2	2
 a1             0x7fffffa8	2147483560
 a2             0x0	0
 a3             0xf	15
 a4             0x0	0
 a5             0x0	0
-(gdb) $5 = {gpr = {zero = 0, ra = 8389882, sp = 2147483472, gp = 0, tp = 0, t0 = 0, 
+(gdb) $5 = {gpr = {zero = 0, ra = 8389884, sp = 2147483472, gp = 0, tp = 0, t0 = 0, 
     t1 = 2147483560, t2 = 0, s0 = 0, s1 = 0, a0 = 2, a1 = 10, a2 = 8390200, 
     a3 = 2147483560, a4 = 0, a5 = 15, a6 = 0, a7 = 0, s2 = 0, s3 = 0, s4 = 0, 
-    s5 = 0, s6 = 0, s7 = 0, s8 = 0, s9 = 0, s10 = 0, s11 = 0, t3 = 0, t4 = 0, 
-    t5 = 0, t6 = 0}, status = 9223372036855062560, epc = 8388772, tval = 0, 
-  cause = 8}
+    s5 = 0, s6 = 0, s7 = 0, s8 = 0, s9 = 0, s10 = 0, s11 = 0, t3 = 8390200, 
+    t4 = 0, t5 = 0, t6 = 0}, status = 9223372036855062560, epc = 8388774, 
+  tval = 0, cause = 8}
 (gdb) => 0xffffffffc0200e94 <__trapret>:	ld	s1,256(sp)
    0xffffffffc0200e96 <__trapret+2>:	ld	s2,264(sp)
    0xffffffffc0200e98 <__trapret+4>:	csrw	sstatus,s1
@@ -154,13 +154,13 @@ a5             0x0	0
     bnez	s0,0xffffffffc0200eae <__trapret+26>
    0xffffffffc0200ea6 <__trapret+18>:	addi	s0,sp,288
    0xffffffffc0200ea8 <__trapret+20>:	csrw	sscratch,s0
-(gdb) Breakpoint 7 at 0x8000a4
+(gdb) Breakpoint 7 at 0x8000a6
 (gdb) Continuing.
 
-Breakpoint 7, 0x00000000008000a4 in ?? ()
+Breakpoint 7, 0x00000000008000a6 in ?? ()
 (gdb) 
 === user resumed ===
-(gdb) pc             0x8000a4	0x8000a4
+(gdb) pc             0x8000a6	0x8000a6
 scause         Could not fetch register "scause"; remote failure reply '14'
 sepc           Could not fetch register "sepc"; remote failure reply '14'
 sstatus        Could not fetch register "sstatus"; remote failure reply '14'
@@ -172,6 +172,6 @@ a2             0x800638	8390200
 a3             0x7fffffa8	2147483560
 a4             0x0	0
 a5             0xf	15
-(gdb) Detaching from program: /home/wlz/nku-os-lab2/nku-os-lab2/nku-os-lab5/code/bin/kernel, process 1
+(gdb) Detaching from program: /home/wlz/nku-os-lab2/nku-os-lab2/nku-os-lab5-push/code/bin/kernel, process 1
 Ending remote debugging.
 [Inferior 1 (process 1) detached]

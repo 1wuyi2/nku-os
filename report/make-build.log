@@ -55,12 +55,12 @@ kern/mm/pmm.h:117:16: note: expected 'void *' but argument is of type 'long unsi
 + cc user/spin.c
 + cc user/testbss.c
 + cc user/waitkill.c
-user/testbss.c: In function 'main':
 + cc user/yield.c
-user/testbss.c:29:13: warning: array subscript 1049600 is above array bounds of 'uint32_t[1048576]' {aka 'unsigned int[1048576]'} [-Warray-bounds=]
+user/testbss.c: In function ‘main’:
+user/testbss.c:29:13: warning: array subscript 1049600 is above array bounds of ‘uint32_t[1048576]’ {aka ‘unsigned int[1048576]’} [-Warray-bounds]
    29 |     bigarray[ARRAYSIZE + 1024] = 0;
       |     ~~~~~~~~^~~~~~~~~~~~~~~~~~
-user/testbss.c:6:10: note: while referencing 'bigarray'
+user/testbss.c:6:10: note: while referencing ‘bigarray’
     6 | uint32_t bigarray[ARRAYSIZE];
       |          ^~~~~~~~
 + ld bin/kernel
