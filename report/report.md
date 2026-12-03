@@ -6,7 +6,7 @@
 | --- | --- |
 | 实验名称 | Lab5：用户程序 |
 | 小组成员 | 2412771-谭锦睿、2413581-黄奕浩、2411302-王乐之 |
-| 完成日期 | 2026-12-01 |
+| 完成日期 | 2026-12-02 |
 | 实验分支 | `lab5` |
 | 代码目录 | `code/` |
 | 报告目录 | `report/` |
@@ -43,12 +43,13 @@
 - [x] 功能模块四：进程退出、让出与终止
 - [x] 用户程序预加载方式分析
 - [x] Copy on Write 实现与 Dirty COW 原理分析、写入隔离验证
-- [x] GDB 系统调用调试（真实日志与三张终端截图）
+- [x] GDB 系统调用调试（uCore 层面，三张实际截图）
 - [x] 完成实验代码整合
 - [x] 完成编译验证
 - [x] 完成 QEMU 运行验证
-- [x] 完成官方测试（实际 130/130，见 6.3）
-- [x] 完成实验报告（真实截图已补充）
+- [x] 完成官方测试（130/130，见 6.3）
+- [x] 整理实验报告
+- [x] 补充 GDB 调试截图
 - [x] 整理实际使用的 Prompt
 
 ### 报告分工
@@ -60,11 +61,7 @@
 | 2411302-王乐之 | 进程退出、让出与终止、GDB 系统调用调试 |
 | 三人共同完成 | 实验整体逻辑、测试记录、实验结果和最终报告整理 |
 
-实际使用的 Prompt 统一整理在：
-
-```text
-report/prompt.md
-```
+实际使用的提示词统一记录于 `report/prompt.md`。实验测试的关键输出、GDB 寄存器数据及结果分析均直接记录在正文中，图片统一存放于 `report/figures/`，阅读报告不需要额外的运行日志或截图生成脚本。
 
 ---
 
@@ -96,10 +93,12 @@ Lab5 在前面物理内存管理、虚拟内存、Trap 机制以及内核线程�
 | --- | --- |
 | 主机环境 | Windows + WSL2 Ubuntu 24.04 |
 | 目标架构 | RISC-V 64 |
-| 交叉编译工具链 | `riscv64-unknown-elf-*` |
+| 本机 GCC | Ubuntu GCC 13.3.0 |
+| RISC-V 交叉编译工具链 | SiFive GCC-Metal 10.2.0（`riscv64-unknown-elf-gcc`） |
 | 虚拟机 | QEMU |
 | 固件 | OpenSBI |
-| 调试工具 | RISC-V GDB |
+| 调试工具 | RISC-V GDB（专项调试 GDB 15.1） |
+| GDB 专项调试环境 | 用户程序 GCC 9；QEMU 4.1.1 |
 | 版本管理 | Git |
 | 实验分支 | `lab5` |
 
@@ -111,11 +110,7 @@ Lab5 在前面物理内存管理、虚拟内存、Trap 机制以及内核线程�
 | 2413581-黄奕浩 | ChatGPT / Codex | 用户进程复制及拓展任务实现辅助 |
 | 2411302-王乐之 | ChatGPT / Codex | 进程控制及 GDB 调试辅助 |
 
-完整 Prompt 见：
-
-```text
-report/prompt.md
-```
+相关提示词见 `report/prompt.md`。
 
 ---
 
@@ -295,108 +290,21 @@ syscall()
 
 ### 4.1.1 任务要求
 
-本功能负责建立用户态程序进入内核的系统调用通路。
+本模块建立用户程序请求内核服务的通路，主要修改 `kern/trap/trap.c` 和 `kern/syscall/syscall.c`，并参考 `libs/unistd.h`、`user/libs/syscall.c` 中的系统调用约定。
 
-按照实验指导书，需要更新和完善：
-
-```text
-exception_handler()
-
-syscall()
-
-sys_exit()
-sys_fork()
-sys_wait()
-sys_exec()
-sys_yield()
-sys_kill()
-sys_getpid()
-sys_putc()
-sys_pgdir()
-```
-
-主要文件：
-
-```text
-kern/trap/trap.c
-kern/syscall/syscall.c
-```
-
-同时需要参考：
-
-```text
-libs/unistd.h
-user/libs/syscall.c
-```
-
-用户态系统调用整体过程为：
-
-```text
-用户程序
-    ↓
-用户态系统调用封装
-    ↓
-准备系统调用号和参数
-    ↓
-ecall
-    ↓
-CAUSE_USER_ECALL
-    ↓
-exception_handler()
-    ↓
-syscall()
-    ↓
-sys_xxx()
-    ↓
-do_xxx()
-    ↓
-返回结果
-    ↓
-异常返回
-    ↓
-用户程序继续执行
-```
-
-其中主要使用：
-
-```text
-a0
-→ 系统调用号
-
-a1 ~ a5
-→ 系统调用参数
-```
-
-在处理用户态 `ecall` 时，还需要正确修改 `epc`，使异常返回以后从 `ecall` 的下一条指令继续执行。
-
----
+需要实现 `exception_handler()`、`syscall()` 以及 exit、fork、wait、exec、yield、kill、getpid、putc、pgdir 对应的九个 `sys_xxx()` 包装函数。
 
 ### 4.1.2 主要涉及知识
 
-- U Mode；
-- S Mode；
-- `ecall`；
-- `CAUSE_USER_ECALL`；
-- Trap；
-- `TrapFrame`；
-- `epc` / `sepc`；
-- 系统调用号；
-- 寄存器传参；
-- 系统调用分发；
-- `current`；
-- `current->tf`；
-- 用户地址检查；
-- `sret`。
-
----
+U/S 特权级、`ecall`、TrapFrame、系统调用分发、寄存器传参、用户地址检查和 `sret`。
 
 ### 4.1.3 实现过程
 
-实现前先核对了当前工程的 `trapframe` 布局、用户库系统调用封装和 `do_xxx()` 声明。`user/libs/syscall.c` 使用 `a0` 传递系统调用号，使用 `a1` 至 `a5` 传递最多五个参数，并从 `a0` 取回返回值。
+`user/libs/syscall.c` 使用 `a0` 传递系统调用号，使用 `a1` 至 `a5` 传递最多五个参数，并从 `a0` 取回返回值。
 
 `exception_handler()` 遇到 `CAUSE_USER_ECALL` 时，先将 `epc` 增加 4，再调用 `syscall()`。RISC-V 的 `ecall` 为 4 字节指令，因此返回用户态后会从其下一条指令继续执行。非法指令和断点原有的变长指令推进逻辑保持不变。
 
-`syscall()` 从 `current->tf` 取得 TrapFrame，读取 `a0`，并将 `a1` 至 `a5` 保存为参数数组。只有系统调用号在分发表范围内且对应函数指针非空时才调用 `sys_xxx()`；否则按当前 Lab5 测试约定返回 `-E_INVAL`。最终结果写回 `tf->gpr.a0`。
+`syscall()` 从 `current->tf` 取得 TrapFrame，读取 `a0`，并将 `a1` 至 `a5` 保存为参数数组。只有系统调用号在分发表范围内且对应函数指针非空时才调用 `sys_xxx()`；否则返回 `-E_INVAL`。最终结果写回 `tf->gpr.a0`。
 
 各包装函数的实际参数传递为：
 
@@ -409,7 +317,7 @@ a1 ~ a5
 - `sys_putc(c)` 调用 `cputchar(c)`；
 - `sys_pgdir()` 调用工程已声明的 `print_pgdir()`。
 
-当前 `user/libs/syscall.c` 尚没有 `SYS_exec` 的用户封装；Function 1 按当前 `do_execve(const char *, size_t, unsigned char *, size_t)` 的真实声明完成了 `a1` 至 `a4` 的内核分发布局，未越界实现 Function 2 的 `kernel_execve()` 或 `do_execve()`。
+当前 `user/libs/syscall.c` 尚没有 `SYS_exec` 的用户封装；Function 1 按当前 `do_execve(const char *, size_t, unsigned char *, size_t)` 的真实声明完成了 `a1` 至 `a4` 的内核分发布局。
 
 整体调用链为：
 
@@ -437,8 +345,6 @@ syscall()
 写回返回值
 ```
 
----
-
 ### 4.1.4 关键代码
 
 用户态 `ecall` 分支的关键点是单独处理并立即返回，避免再进入非法指令和断点使用的指令长度判定：
@@ -461,31 +367,13 @@ else {
 }
 ```
 
----
-
 ### 4.1.5 Prompt
 
-完整 Prompt 见：
-
-```text
-report/prompt.md
-```
-
----
+相关提示词见 `report/prompt.md`。
 
 ### 4.1.6 测试与验证
 
-实际执行了：
-
-```bash
-cd ~/os-lab/nku-os/code
-make clean
-make -j4
-```
-
-`kern/trap/trap.c` 和 `kern/syscall/syscall.c` 均成功编译，所有用户库与用户测试程序也已编译。最终内核链接失败，未定义符号为 `do_execve`、`do_wait`、`do_exit`、`do_yield`、`do_kill` 和 `print_pgdir`。前五个分别属于尚未完成的 Function 2 和 Function 4；`print_pgdir()` 已在 `pmm.h` 中声明，但当前 starter 没有函数定义。本轮未为通过链接而越界增加临时实现。
-
-`git diff --check` 实际执行时无输出，未发现空白错误。由于完整内核未能链接，本轮未运行 QEMU 和 grade，也未将它们记录为通过。
+整合后，系统调用相关官方用例均通过。GDB 对 `getpid()` 的跟踪验证了调用号传递、内核分发及返回值恢复，详见 4.5.3。
 
 ---
 
@@ -495,65 +383,9 @@ make -j4
 
 ### 4.2.1 任务要求
 
-本功能负责建立并加载第一个用户进程，使系统从只能执行内核线程进一步发展为能够运行用户程序。
+本模块在 Lab4 内核线程的基础上建立第一个用户进程，使其具备独立的用户地址空间并能够进入 U Mode。
 
-主要需要更新和完善：
-
-```text
-alloc_proc()
-
-init_main()
-
-kernel_thread()
-
-do_wait()
-
-user_main()
-
-kernel_execve()
-
-do_execve()
-
-load_icode()
-```
-
-主要文件：
-
-```text
-kern/process/proc.c
-```
-
-整体过程为：
-
-```text
-proc_init()
-    ↓
-建立 initproc
-    ↓
-init_main()
-    ↓
-建立用户程序执行实体
-    ↓
-user_main()
-    ↓
-kernel_execve()
-    ↓
-do_execve()
-    ↓
-load_icode()
-    ↓
-建立用户地址空间
-    ↓
-加载用户程序
-    ↓
-建立用户栈
-    ↓
-构造 TrapFrame
-    ↓
-进入用户态
-```
-
----
+主要修改 `kern/process/proc.c`，涉及 `alloc_proc()`、`kernel_thread()`、`init_main()`、`user_main()`、`kernel_execve()`、`do_execve()`、`load_icode()` 和 `do_wait()`。
 
 ### 4.2.2 `proc_struct` 的扩展
 
@@ -593,8 +425,6 @@ pgdir
 
 等已有成员。
 
----
-
 ### 4.2.3 `init_main()`
 
 `init_main()` 是用户进程启动过程中的重要内核线程入口。
@@ -611,9 +441,7 @@ init_main()
 
 实现中，`proc_init()` 通过 `kernel_thread(init_main, NULL, 0)` 创建 PID 1，再通过 `find_proc()` 设置 `initproc` 并命名为 `init`。`init_main()` 继续创建执行 `user_main()` 的内核线程，并用 `do_wait(0, NULL)` 回收子进程。
 
-当前 `do_fork()` 中的 Lab5 父子链更新属于 Function 3，因此完整等待链仍依赖 Function 3 将新进程接入 `cptr/yptr/optr`。
-
----
+`do_wait()` 依赖 Function 3 中的 `set_links()` 维护父子及兄弟关系，二者配合完成子进程的查找与回收。
 
 ### 4.2.4 `user_main()`
 
@@ -631,9 +459,7 @@ user_main()
 kernel_execve()
 ```
 
-`user_main()` 使用 starter 提供的用户程序嵌入符号。普通构建时执行 `KERNEL_EXECVE(hello)`；grade 通过 `TEST`、`TESTSTART` 和 `TESTSIZE` 指定程序时，执行 `KERNEL_EXECVE2(TEST, TESTSTART, TESTSIZE)`。本轮没有创建额外用户程序。
-
----
+`user_main()` 使用 starter 提供的用户程序嵌入符号。普通构建时执行 `KERNEL_EXECVE(hello)`；grade 通过 `TEST`、`TESTSTART` 和 `TESTSIZE` 指定程序时，执行 `KERNEL_EXECVE2(TEST, TESTSTART, TESTSIZE)`。
 
 ### 4.2.5 `kernel_execve()`
 
@@ -650,8 +476,6 @@ exec
 ```
 
 实现中先调用 `do_execve()`。装载成功后不作普通 C 函数返回，而是调用 `forkrets(current->tf)` 进入现有 `__trapret`。`RESTORE_ALL` 恢复新的用户 TrapFrame，再由 `sret` 首次进入 U Mode。
-
----
 
 ### 4.2.6 `do_execve()`
 
@@ -672,8 +496,6 @@ exec
 进程本身仍然存在，但运行的程序被替换。`do_execve()` 先校验并复制进程名。对已有用户地址空间的调用者，先将 ELF 复制到内核缓冲区，避免释放旧页表后访问失效用户指针。
 
 随后切换至 `boot_pgdir`，通过 `mm_count_dec()`、`exit_mmap()`、`put_pgdir()` 和 `mm_destroy()` 释放不再共享的旧地址空间，再调用 `load_icode()`。若旧空间已释放后装载失败，则调用 Function 4 的 `do_exit()`。
-
----
 
 ### 4.2.7 `load_icode()`
 
@@ -731,8 +553,6 @@ PTE_X
 
 用户栈 VMA 使用 `[USTACKTOP-USTACKSIZE, USTACKTOP)`，并在栈顶初始分配 4 个可读写用户页。完成后设置 `current->mm/current->pgdir`，更新 `satp` 并刷新 TLB。
 
----
-
 ### 4.2.8 第一次进入用户态
 
 完成用户程序加载后，需要为用户程序准备正确的 TrapFrame。
@@ -763,8 +583,6 @@ sstatus
 
 实际 TrapFrame 整体清零，`epc` 设为 ELF `e_entry`，`sp` 设为 `USTACKTOP`，`sstatus` 清除 `SSTATUS_SPP` 和 `SSTATUS_SIE`、置位 `SSTATUS_SPIE`。这与当前 `RESTORE_ALL` 通过 `SPP` 判断用户返回并设置 `sscratch` 的逻辑一致。
 
----
-
 ### 4.2.9 `do_wait()`
 
 `do_wait()` 用于父进程等待子进程结束。
@@ -784,38 +602,19 @@ sstatus
 → schedule()
 ```
 
-`do_wait()` 先检查非空 `code_store` 是否为可写用户区间。`pid != 0` 时只接受属于当前进程的指定子进程；`pid == 0` 时沿 `cptr/optr` 查找任意子进程。
+`do_wait()` 先检查非空 `code_store` 是否为可写用户区间。整合后使用 `copy_to_user()` 写回退出码，避免绕过 COW 页的写入保护。`pid != 0` 时只接受属于当前进程的指定子进程；`pid == 0` 时沿 `cptr/optr` 查找任意子进程。
 
 对 `PROC_ZOMBIE` 子进程，先取退出码，在关中断区间用 `unhash_proc()` 和 `remove_links()` 移除进程，再用 `put_kstack()` 和 `kfree()` 回收资源。如果子进程仍在运行，父进程进入 `PROC_SLEEPING/WT_CHILD` 并调用 `schedule()`，醒来后重新检查。
 
----
-
 ### 4.2.10 主要涉及知识
 
-- 用户进程；
-- `proc_struct`；
-- 父子进程关系；
-- `mm_struct`；
-- `vma_struct`；
-- ELF；
-- Program Header；
-- 用户虚拟地址空间；
-- 用户栈；
-- TrapFrame；
-- `sstatus`；
-- `sret`；
-- `exec`；
-- `wait`。
-
----
+PCB 初始化、进程树、ELF 装载、VMA 与页表、用户栈、TrapFrame、`exec` 和 `wait`。
 
 ### 4.2.11 实现过程
 
-先扫描所有 Function 2 标记，保留 Lab4 已有的内核线程、`copy_thread()` 和 `proc_run()` 基础。`alloc_proc()` 显式初始化 Lab5 父子关系与等待字段。`kernel_thread()` 继续设置 `SPP=1`，保证普通内核线程返回 S Mode。
+`alloc_proc()` 在 Lab4 基础上初始化 `wait_state`、`cptr`、`optr`、`yptr` 等字段。`kernel_thread()` 构造的 TrapFrame 保持 `SPP=1`，因此内核线程首次运行时仍处于 S Mode。
 
-随后完成 `init_main/user_main/kernel_execve/do_execve/load_icode/do_wait`，并在 `proc_init()` 中创建 `initproc`。没有修改 Function 3 的 `do_fork/copy_mm/dup_mmap/copy_range`，也没有实现 Function 4 主体。
-
----
+`proc_init()` 建立 initproc，随后由 `init_main()` 创建执行 `user_main()` 的线程。程序装载后，当前进程获得新的用户地址空间和用户态 TrapFrame，再通过统一的 Trap 返回路径进入 U Mode。这里复用了 Lab4 的进程创建和调度机制，没有为用户进程另设调度框架。
 
 ### 4.2.12 关键代码
 
@@ -837,31 +636,13 @@ tf->status = (read_csr(sstatus) | SSTATUS_SPIE) &
              ~(SSTATUS_SPP | SSTATUS_SIE);
 ```
 
----
-
 ### 4.2.13 Prompt
 
-完整 Prompt 见：
-
-```text
-report/prompt.md
-```
-
----
+相关提示词见 `report/prompt.md`。
 
 ### 4.2.14 测试与验证
 
-实际先执行 `make obj/kern/process/proc.o`，`proc.c` 单文件编译通过。随后执行：
-
-```bash
-cd ~/os-lab/nku-os/code
-make clean
-make -j4
-```
-
-Function 2、Function 1、用户库和全部用户程序均成功编译。最终链接阶段已不再报告 `do_execve()` 或 `do_wait()` 缺失，但仍因 Function 4 未完成的 `do_exit()`、`do_yield()`、`do_kill()` 和 starter 仅声明未定义的 `print_pgdir()` 而失败。
-
-因内核未能链接，本轮没有运行 QEMU 或 grade，也没有修改 Function 3/4 或增加临时桩强行通过。
+整合后，`hello`、`testbss`、`exit` 等用例均通过，用户程序加载、BSS 初始化、用户态执行及退出回收能够正常配合。最终评分见 6.3。
 
 ---
 
@@ -906,20 +687,9 @@ copy_range()
 建立新的用户子进程
 ```
 
----
-
 ### 4.3.2 主要涉及知识
 
-- `fork()`；
-- `proc_struct`；
-- `mm_struct`；
-- `vma_struct`；
-- 用户地址空间复制；
-- 页表；
-- TrapFrame；
-- 父子进程关系。
-
----
+`fork()`、父子进程关系、地址空间复制、TrapFrame、页表权限、引用计数和 COW。
 
 ### 4.3.3 实现过程
 
@@ -930,8 +700,6 @@ copy_range()
 `dup_mmap()` 按父进程 VMA 链表的顺序复制起止地址和访问权限，再对每个区间调用 `copy_range()`。默认 fork 使用 COW：父子进程最初共享物理页；原本可写的页清除 `PTE_W` 并设置软件位 `PTE_COW`，真正只读页面保持只读且不设置 COW。`copy_range()` 同时保留 `share == false` 的深复制路径，用于验证逐页分配、内容复制和页表空洞跳过逻辑。
 
 发生 Store Page Fault 时，异常处理调用 `cow_resolve()`。若 COW 页仍有多个引用，就分配新页、复制内容并替换当前进程映射；若只剩当前进程引用，则直接清除 COW 位、恢复写权限。两条路径都会刷新对应 TLB。内核的 `copy_to_user()` 也逐页检查页表并主动分离 COW，避免内核虚拟地址直接写物理页而绕过只读 PTE。
-
----
 
 ### 4.3.4 关键代码
 
@@ -969,8 +737,6 @@ if (page_ref(page) == 1) {
 }
 ```
 
----
-
 ### 4.3.5 调用关系
 
 ```text
@@ -1005,34 +771,30 @@ cow_resolve()
 返回原指令重新执行
 ```
 
----
-
 ### 4.3.6 Prompt
 
-完整 Prompt 见：
-
-```text
-report/prompt.md
-```
-
----
+相关提示词见 `report/prompt.md`。
 
 ### 4.3.7 测试与验证
 
-在 WSL 中执行专项测试：
+小组集成阶段在 `code/` 目录执行专项测试：
 
 ```bash
-cd '/mnt/d/360MoveData/Users/huangyihao/Desktop/OS实验/lab5/nku-os/code'
 python3 tools/test_function3.py
-echo $?
 ```
 
-测试在自动清理的工程副本中编译和启动 QEMU，实际结果如下：
+测试在独立工程副本中编译并运行 QEMU。主要输出如下：
 
 ```text
 [Lab5 F3] eager copy and unmapped hole PASS
+[COW demo] After fork: same page, refs=2, parent W=0 COW=1, child W=0 COW=1
+[COW demo] After child write: separate pages, parent=0x21, child=0x31
+[COW demo] Parent writes next: same frame, refs=1, W=1 COW=0
+[COW demo] Read-only write rejected: page still holds 0x42
+[COW demo] Cross-page write with unmapped second page leaves first byte unchanged PASS
 [Lab5 F3] fork tree/trapframe, COW split/exclusive/OOM/read-only PASS
 [Lab5 F3] CLONE_VM, multiple forks and safe kernel writes PASS
+[COW demo] Cross-page COW allocation failure preserves data; retry succeeds PASS
 [Lab5 F3] allocation rollback and process limit PASS
 [Lab5 F3] page-table cleanup and baseline free-page count PASS
 [Lab5 F3] real U-mode store fault/retry and parent isolation PASS
@@ -1041,13 +803,30 @@ echo $?
 [Lab5 F3] ALL TESTS PASS
 ```
 
-专项测试返回码为 0，测试结果在终端显示，截图见第 4.5.2 节。测试覆盖深复制、未映射页空洞、父子关系和返回值、COW 引用计数、共享页分离、独占页恢复、内存不足原映射保持、只读页拒绝写入、`CLONE_VM`、多次 fork、失败回滚、页表释放以及真实 U 态写故障后的指令重试。
+测试覆盖了深复制、未映射页、进程树、fork 返回值、共享地址空间、COW 分离、内存不足时的回滚和页表回收。真实用户态写缺页测试还验证了处理完成后可以重新执行原指令。
 
-调试时，AI 生成的缺页分支沿用了旧版 `trapframe` 的字段名 `badvaddr`，导致编译失败。对照本实验的 `trap.h` 和 `SAVE_ALL` 后，改为从 `tf->tval` 读取故障地址。测试中的故障注入也由宽泛字符串替换改成匹配实际分配语句，保留原有内存自检。随后重新运行 QEMU，确认 U 态写缺页后从原指令继续执行。
+缺页处理通过 `tf->tval` 获取发生故障的虚拟地址。模块整合后，`do_wait()` 使用 `copy_to_user()` 写回退出码，保证内核写入也遵守 COW 隔离规则；写回失败时不提前回收子进程。专项输出中的 `do_wait status write preserves COW isolation PASS` 对应这一检查。
 
-合入 `42b53c9` 后，`exception_handler()` 保留 `ecall` 分发和 COW 缺页处理。上游的 `sys_fork()` 可直接调用现有 `do_fork()`。`do_wait()` 将退出码写回改为调用 `copy_to_user()`，由它分离 COW 页面并检查目标页是否可写。写回失败时保留子进程的回收记录。
+此外，小组通过 `make build-forktree` 构建进程树测试镜像并运行，得到以下部分输出：
 
-合并后的专项测试使用真实的 `ecall → syscall() → sys_fork() → do_fork()` 路径，检查父进程得到子 PID、子进程现场的 a0 为 0，以及两者从同一条后续指令继续执行所需的 epc。退出码测试在副本里设置僵尸子进程状态，再调用实际 `do_wait()`，验证写回后父进程读到退出码，原共享物理页中的对应位置保持原值。
+```text
+kernel_execve: pid = 2, name = "forktree".
+0002: I am ''
+0004: I am '1'
+0003: I am '0'
+0008: I am '01'
+0007: I am '00'
+0006: I am '11'
+0005: I am '10'
+0010: I am '101'
+...
+0012: I am '1011'
+0011: I am '1010'
+all user-mode processes have quit.
+init check memory pass.
+```
+
+完整输出包含从空字符串到长度为 4 的二进制路径，共 31 个用户进程标识。所有用户进程结束后，init 的内存检查通过，说明该测试中的多层子进程创建和回收能够正常完成。
 
 ---
 
@@ -1084,28 +863,15 @@ do_kill()
 → 请求终止指定进程
 ```
 
----
-
 ### 4.4.2 主要涉及知识
 
-- 进程退出；
-- `PROC_ZOMBIE`；
-- `wait`；
-- 父子进程；
-- `need_resched`；
-- 进程状态；
-- 资源回收；
-- 调度。
-
----
+进程退出、僵尸进程、资源回收、孤儿进程接管、`need_resched` 和调度。
 
 ### 4.4.3 实现过程
 
-在 `proc.c` 的 Function 4 位置实现三个入口。`do_exit()` 在当前进程仍持有用户页表时，先切换到 `boot_pgdir_pa` 并刷新 TLB，然后清空 `current->mm`、`current->pgdir`。仅在 `mm_count_dec()` 降到零时执行 `exit_mmap()`、`put_pgdir()`、`mm_destroy()`，从而沿用已有 COW 和 `CLONE_VM` 的引用计数回收规则。进程转为 `PROC_ZOMBIE`，保存退出码并唤醒等待子进程的父进程；把每个子进程从原链表摘下，接到 `initproc->cptr` 链头，同时更新 `parent`、`optr`、`yptr`。已退出的孤儿会唤醒等待中的 init。最后调用 `schedule()`；PCB、内核栈和哈希链表均留给现有 `do_wait()` 回收。
+在 `proc.c` 的 Function 4 位置实现三个入口。`do_exit()` 在当前进程仍持有用户页表时，先切换到 `boot_pgdir_pa` 并刷新 TLB，然后清空 `current->mm`，并将 `current->pgdir` 恢复为内核启动页表物理地址。仅在 `mm_count_dec()` 降到零时执行 `exit_mmap()`、`put_pgdir()`、`mm_destroy()`，从而沿用已有 COW 和 `CLONE_VM` 的引用计数回收规则。进程转为 `PROC_ZOMBIE`，保存退出码并唤醒等待子进程的父进程；把每个子进程从原链表摘下，接到 `initproc->cptr` 链头，同时更新 `parent`、`optr`、`yptr`。已退出的孤儿会唤醒等待中的 init。最后调用 `schedule()`；PCB、内核栈和哈希链表均留给现有 `do_wait()` 回收。
 
 `do_yield()` 只设置 `current->need_resched`；系统调用返回用户态时，`trap()` 检查该标记并调用 `schedule()`。`do_kill(pid)` 在关中断区查找 PID，拒绝无效 PID、僵尸、重复请求和 idle/init 系统进程；对有效目标设置 `PF_EXITING`，若其在可中断等待中则唤醒。目标下次从用户态 trap 返回时由现有路径执行 `do_exit(-E_KILLED)`。
-
----
 
 ### 4.4.4 关键代码
 
@@ -1124,27 +890,30 @@ current->exit_code = error_code;
 
 父子链表迁移和唤醒在关中断区进行；`do_kill()` 同样在该区完成状态检查和标记设置，避免检查后目标状态变化。
 
----
-
 ### 4.4.5 调用关系
 
 `SYS_exit → sys_exit → do_exit → schedule`；`SYS_wait → do_wait → remove_links/put_kstack/kfree`；`SYS_yield → do_yield → trap 返回路径 → schedule`；`SYS_kill → do_kill → wakeup_proc → trap 返回路径 → do_exit`。时钟中断也设置 `need_resched`，使一直占用 CPU 的用户进程能被抢占。
 
----
-
 ### 4.4.6 Prompt
 
-完整 Prompt 见：
-
-```text
-report/prompt.md
-```
-
----
+相关提示词见 `report/prompt.md`。
 
 ### 4.4.7 测试与验证
 
-实际执行 `make clean`、`make -j4`、`make qemu`、`make grade`，并重新执行 `python3 tools/test_function3.py`。原始日志保存在 `report/`。使用本机已有的 QEMU 4.1.1；系统 QEMU 8.2.2 只能显示 OpenSBI，未进入该实验内核。COW 回归显示 `[Lab5 F3] ALL TESTS PASS`。官方评分及各进程用例的最终结果见第六节。
+最终官方测试中的 `exit`、`yield`、`spin` 和 `forktest` 均通过。小组集成阶段还通过 `make build-waitkill` 构建测试镜像，在 QEMU 中运行，关键输出为：
+
+```text
+kernel_execve: pid = 2, name = "waitkill".
+wait child 1.
+child 2.
+child 1.
+kill parent ok.
+kill child1 ok.
+all user-mode processes have quit.
+init check memory pass.
+```
+
+`kill parent ok.` 和 `kill child1 ok.` 表明该用例中的父进程和子进程终止操作成功。随后所有用户进程退出，init 内存检查通过。进程终止、孤儿接管和等待回收之间的配合得到进一步验证。
 
 ---
 
@@ -1154,114 +923,20 @@ report/prompt.md
 
 **负责人：2412771-谭锦睿**
 
-在完成 Function 2 的过程中，我注意到 Lab5 中的用户程序并不是等系统启动以后再从磁盘读取，而是在编译内核时就已经提前放进了内核镜像中。
+在 Lab5 中，用户程序并不是系统启动后再从磁盘读取的。结合 Makefile 和 `user_main()` 可以看出，用户程序先被编译成独立 ELF 文件，再在链接内核时作为二进制数据嵌入内核镜像。`KERNEL_EXECVE(hello)` 利用嵌入符号取得程序数据的地址和大小，并交给 `kernel_execve()`。
 
-例如 `user_main()` 中可以通过：
-
-```text
-KERNEL_EXECVE(hello)
-```
-
-直接取得 `hello` 用户程序对应的数据，然后交给：
+这里需要区分两个阶段：
 
 ```text
-kernel_execve()
-    ↓
-do_execve()
-    ↓
-load_icode()
+构建阶段：用户 ELF → 嵌入内核镜像
+运行阶段：kernel_execve() → do_execve() → load_icode()
 ```
 
-继续处理。
+前者只是把 ELF 文件内容提前保存在内核中，并没有为用户进程建立地址空间。后者才根据 ELF 的 Program Header 建立 VMA、分配物理页、加载代码和数据、清零 BSS，并建立用户栈及 TrapFrame。最后通过 `sret` 进入用户态。
 
-结合 Makefile 可以看出，`user/` 目录下的程序会先被编译成独立的 ELF 文件，之后在链接内核时作为二进制数据一起放进最终的 kernel 中。
+普通操作系统一般在执行 `exec` 时通过文件系统查找可执行文件，读取 ELF 头并建立相应映射，部分页面还可以在访问时按需装入。与 Lab5 相比，主要区别是程序映像的来源，而不是是否需要建立用户地址空间。
 
-所以这里需要区分两个过程：
-
-```text
-编译阶段
-用户 ELF 被放进内核镜像
-
-运行阶段
-load_icode() 再把这个 ELF
-真正加载到用户进程地址空间
-```
-
-也就是说，“预加载”并不是说用户程序一开始就已经位于自己的用户虚拟地址空间中，而只是它的 ELF 文件内容已经提前保存在内核镜像里。
-
-真正运行用户程序时，`load_icode()` 还需要重新解析 ELF，并完成：
-
-```text
-建立 mm_struct
-    ↓
-建立 VMA
-    ↓
-分配和映射物理页
-    ↓
-加载代码段和数据段
-    ↓
-处理 BSS
-    ↓
-建立用户栈
-    ↓
-构造 TrapFrame
-```
-
-之后才能通过：
-
-```text
-RESTORE_ALL
-    ↓
-sret
-```
-
-进入用户态执行。
-
-普通操作系统中的程序加载方式和这里不太一样。正常情况下，可执行程序一般保存在磁盘和文件系统中。执行程序时，内核需要先根据文件路径找到对应 ELF 文件，再从文件系统读取程序内容，然后建立地址空间并进行加载。
-
-可以简单比较为：
-
-```text
-Lab5：
-
-用户 ELF
-    ↓
-编译内核时提前嵌入 kernel
-    ↓
-运行时直接取得 ELF 数据
-    ↓
-load_icode()
-```
-
-而普通操作系统：
-
-```text
-可执行文件
-    ↓
-保存在文件系统
-    ↓
-exec 时查找并读取文件
-    ↓
-加载 ELF
-```
-
-我认为 Lab5 采用这种方式主要是因为当前实验还没有实现完整的文件系统。如果现在就按照普通操作系统的方式加载程序，还需要先完成磁盘、文件查找和文件读取等内容，会让本实验依赖后面的文件系统功能。
-
-因此这里先把用户程序提前放进内核镜像，就可以把实验重点放在：
-
-```text
-用户进程创建
-ELF 加载
-用户地址空间建立
-用户态切换
-系统调用
-```
-
-这些 Lab5 本身需要学习的内容上。
-
-通过这部分分析，我对“用户程序已经在内核镜像中”和“用户程序已经加载到用户地址空间中”这两个概念的区别更加清楚。前者发生在编译链接阶段，后者才真正发生在运行时的 `load_icode()` 中。
-
----
+Lab5 尚未实现完整文件系统，因此采用预先嵌入程序的方式，可以减少磁盘和文件系统相关依赖，将重点放在 ELF 装载、进程管理、用户态切换和系统调用上。其不足是运行的程序受构建时嵌入内容限制，不如文件系统加载方式灵活。
 
 ### 4.5.2 Copy on Write / Dirty COW
 
@@ -1286,7 +961,7 @@ fork 后：父页、子页 [W=0, COW=1, ref=2]
 
 #### Dirty COW 分析与验证
 
-Dirty COW（CVE-2016-5195）源于 Linux 在处理私有只读映射的写时复制时出现竞态。这个案例说明，内核写入路径也必须遵守用户映射的权限和私有性。uCore 的回归检查从合法的共享 COW 映射出发，调用 `copy_to_user()` 写入子进程，再断言父进程与另一子进程的页面保持原值。同时验证真正只读、未映射和越界地址都会被拒绝。Linux 漏洞背景参见 [Dirty COW 项目说明](https://dirtycow.ninja/)。
+Dirty COW（CVE-2016-5195）是 Linux 私有只读内存映射的写时复制处理中的竞态条件漏洞。这个案例说明，内核写入路径也必须遵守用户映射的权限和私有性。uCore 的回归检查从合法的共享 COW 映射出发，调用 `copy_to_user()` 写入子进程，再断言父进程与另一子进程的页面保持原值。同时验证真正只读、未映射和越界地址都会被拒绝。Linux 漏洞背景参见 [Dirty COW 项目说明](https://dirtycow.ninja/)。
 
 内核写用户内存时逐页检查 VMA 与 PTE，并在写入前分离 COW。分离过程在单核实验环境的关中断临界区内完成，包括检查引用计数、复制页面和替换 PTE。只读 VMA 与 COW 页使用不同标记，真正只读的页面保留原权限。
 
@@ -1303,33 +978,168 @@ Dirty COW（CVE-2016-5195）源于 Linux 在处理私有只读映射的写时复
 
 ![COW 写入许可失效的状态模型演示](figures/huangyihao-cow-state-model.png)
 
-模型演示的是旧许可为何不能用于已经变化的状态。下面的 QEMU 截图提供 uCore 实际写入隔离和只读保护的测试证据。
+模型用于说明旧许可为何不能用于已经变化的状态，并非 Linux 漏洞的实际复现。
 
 主要修改 `kern/mm/mmu.h`、`kern/mm/pmm.c`、`kern/mm/vmm.[ch]`、`kern/process/proc.c` 和 `kern/trap/trap.c`。专项测试验证了 COW 共享与分离、分配失败回滚、只读保护、内核写入路径、真实 U 态 Store Page Fault、原指令重试和父子数据隔离，全部通过；测试输出见 4.3.7。
 
 ![Lab5 本地 QEMU 的 COW 状态转换与专项测试结果](figures/huangyihao-lab5-cow-test.png)
 
-图中 fork 后父子共享同一物理页，引用计数为 2，两条映射均为 `W=0, COW=1`。子进程分离后写入 `0x31`，父进程仍读到 `0x21`。父进程之后写入时复用原物理页，恢复为 `W=1, COW=0`。真正只读的页拒绝写入，仍保留 `0x42`。随后通过了真实 U 态写缺页重试和 `do_wait()` 写回隔离检查，终端显示 `ALL TESTS PASS`。这些输出记录的是本地 uCore 的 COW 状态转换与写入保护验证。
-
----
+专项测试输出显示，fork 后父子共享同一物理页，引用计数为 2，两条映射均为 `W=0, COW=1`。子进程分离后写入 `0x31`，父进程仍读到 `0x21`。父进程之后写入时复用原物理页，恢复为 `W=1, COW=0`。真正只读的页拒绝写入，仍保留 `0x42`。随后通过了真实 U 态写缺页重试和 `do_wait()` 写回隔离检查，终端显示 `ALL TESTS PASS`。这些输出记录的是本地 uCore 的 COW 状态转换与写入保护验证。
 
 ### 4.5.3 GDB 调试系统调用及返回
 
 **负责人：2411302-王乐之**
 
-在 WSL 中用 `make QEMU=/home/wlz/.local/opt/qemu-4.1.1/bin/qemu-system-riscv64 debug` 启动暂停的 QEMU，另一个终端执行 `make gdb < ../report/gdb-getpid.gdb > ../report/gdb-getpid.log 2>&1`。脚本先在物理入口 `0x80200000` 停下，再在 GCC 9 编译的用户封装 `ecall` 地址 `0x8000a2` 设置条件 `$a0 == 18`（`SYS_getpid`），随后依次停在 `__alltraps`、`exception_handler`、`sys_getpid`、`__trapret` 以及用户返回地址 `0x8000a6`。日志是真实 GDB 输出；断点和观察命令完整保存在 `report/gdb-getpid.gdb`。
+本部分以 `hello` 程序中的 `getpid()` 为例，跟踪用户态执行 `ecall`、内核保存现场、系统调用分发和 `sret` 返回用户态的完整执行路径。以下观察以本组最新三张实际 GDB 截图为依据。专项调试采用 GCC 9 编译用户程序、QEMU 4.1.1 和 GDB 15.1；与最终官方测试使用的 GCC 10.2.0 环境有所区别。重新编译后应以实际反汇编和寄存器值为准，而不能直接套用本节地址。
 
-在用户 `ecall` 处，`a0=0x12` 即系统调用号 18；其余 `a1~a5` 是封装按约定装载的参数槽，`getpid()` 不使用它们。`__alltraps` 入口的 `scause=8` 表示 U Mode 的环境调用，`sepc=0x8000a2` 指向尚未执行完的 `ecall`，`sp=0x7fffff50` 为用户栈，`sscratch=0xffffffffc04a2000` 保存内核栈顶。`SAVE_ALL` 交换栈指针、在内核栈上构造 36 个寄存器槽位的 TrapFrame，并清空 `sscratch`；到 `exception_handler` 时 `sp=0xffffffffc04a1ec0`、`sscratch=0`，TrapFrame 中保留 `gpr.sp=0x7fffff50`、`gpr.a0=18`、`cause=8`。
+#### （1）调试准备与断点设计
 
-`exception_handler()` 将 TrapFrame 的 `epc` 从 `0x8000a2` 加 4 到 `0x8000a6`，因为 `ecall` 是 4 字节指令，返回后必须执行下一条指令，避免重复调用。`syscall()` 依据保存的 `gpr.a0` 分发到 `sys_getpid()`；GDB 的 `finish` 显示函数返回 2，即当前进程 PID。`__trapret` 前 TrapFrame 的 `gpr.a0=2`、`epc=0x8000a6`。陷入时 `sstatus.SPP=0` 表示来自 U Mode，`SPIE=1` 保存原中断使能；`RESTORE_ALL` 重新写入保存的 `sstatus`、`sepc` 和各通用寄存器，恢复用户 `sp`，`sret` 按 SPP 回到 U Mode，并按 SPIE 恢复中断使能。用户返回断点实测 `pc=0x8000a6`、`sp=0x7fffff50`、`a0=2`。该位置 GDB 远程目标无法读取 S 态 CSR，日志中显示相应的 remote failure，不影响前述 S 态观察。
+在 `code/` 目录中分别开启两个终端：
 
-在 WSLg 的 Zutty 终端运行真实 `make gdb` 会话，用 `xwd` 捕获窗口，再仅进行 XWD 到 PNG 的格式转换。下列三张均为真实断点截图；复现脚本见 `report/gdb-shot-*.gdb`，原始寄存器日志见 `report/gdb-getpid.log`。
+```bash
+# 终端一：启动暂停等待调试的 QEMU
+make debug
+```
 
-![用户态 getpid ecall 断点](figures/wanglezhi-getpid-ecall.png)
+```bash
+# 终端二：连接 QEMU 的 GDB 远程调试接口
+make gdb
+```
 
-![__alltraps 与 SAVE_ALL 后的 TrapFrame](figures/wanglezhi-getpid-trap.png)
+若使用本地安装的其他 QEMU 版本，可通过 `make QEMU=/实际路径/qemu-system-riscv64 debug` 指定。`make gdb` 默认加载内核符号，因此可以直接通过 `__alltraps`、`exception_handler`、`sys_getpid` 等内核符号设置断点；用户 ELF 的符号需要单独加载，或者通过其反汇编确定 `ecall` 地址后直接设置地址断点。
 
-![__trapret 和 sret 后用户返回断点](figures/wanglezhi-getpid-return.png)
+例如，重新调试时可用以下命令确认用户程序中的 `ecall` 位置（该命令为复查方法，不是截图中的执行记录）：
+
+```bash
+riscv64-unknown-elf-objdump -d obj/__user_hello.out | grep -B 8 -A 5 ecall
+```
+
+本次记录所使用的关键观察点如下：
+
+| 观察点 | 调试目的 |
+| --- | --- |
+| `0x80200000` | 内核物理入口，确认启动进度 |
+| `0x8000a2` | 用户态 `ecall`，检查调用号与用户栈 |
+| `__alltraps` | Trap 入口，观察硬件保存的 CSR |
+| `exception_handler` | 检查完成 `SAVE_ALL` 后的内核栈与 TrapFrame |
+| `sys_getpid` | 确认实际系统调用及返回值 |
+| `__trapret` | 检查恢复前的 TrapFrame |
+| `0x8000a6` | 用户返回地址，检查恢复后的 PC、SP 和 a0 |
+
+用户程序共用系统调用封装，可在 `ecall` 处使用 `$a0 == 18` 作为条件，筛选 `SYS_getpid`。常用观察命令为 `x/i $pc`、`info registers pc sp a0 a1 a2 a3 a4 a5`、`info registers scause sepc sstatus sscratch`，以及在异常处理函数中执行 `p/x *tf`。在 `__trapret` 入口处，可以使用 `p/x *(struct trapframe *)$sp` 检查待恢复的现场。这些命令可直接在 GDB 中输入，无须依赖额外的调试脚本。
+
+#### （2）用户态执行 ecall
+
+![getpid 系统调用的用户态 ecall 断点](figures/wanglezhi-getpid-ecall.png)
+
+*图 4.5.3-1：用户程序在 `ecall` 执行前的寄存器状态。*
+
+截图中关键数据整理如下：
+
+```text
+=> 0x8000a2: ecall
+pc  0x8000a2
+sp  0x7fffff50
+a0  0x12 (18)
+a1  0xa
+a2  0x800638
+a3  0x7fffffa8
+a4  0x0
+a5  0xf
+```
+
+`a0=18` 对应 `SYS_getpid`，`sp=0x7fffff50` 位于用户栈。虽然 `a1` 至 `a5` 中存在数据，但 `getpid()` 不需要参数，内核包装函数不使用这些参数槽。此时 CPU 尚未执行 `ecall`，用户程序还处于系统调用请求发出的阶段。
+
+#### （3）进入内核并保存现场
+
+![Trap 入口与 SAVE_ALL 后的 TrapFrame](figures/wanglezhi-getpid-trap.png)
+
+*图 4.5.3-2：`__alltraps` 与 `exception_handler` 处的实际调试结果。*
+
+截图中的 `__alltraps` 断点位于 `kern/trap/trapentry.S:119`，`exception_handler` 断点位于 `kern/trap/trap.c:153`。两处关键寄存器及现场数据如下：
+
+| 观察项目 | `__alltraps`，SAVE_ALL 前 | `exception_handler`，SAVE_ALL 后 |
+| --- | --- | --- |
+| `scause` | `0x8` | `0x8` |
+| `sepc` | `0x8000a2` | `0x8000a2` |
+| `sstatus` | `0x8000000000046020` | `0x8000000000046020` |
+| `sscratch` | `0xffffffffc04a2000` | `0x0` |
+| 当前 CPU `sp` | `0x7fffff50` | `0xffffffffc04a1ec0` |
+| 当前 CPU `a0` | `0x12` | `0xffffffffc04a1ee0` |
+| TrapFrame 地址 | 尚未构造 | `0xffffffffc04a1ee0` |
+
+`scause=8` 表示 U Mode 环境调用，`sepc` 保存触发 Trap 的 `ecall` 地址。进入 Trap 时，硬件根据异常入口设置改变执行位置及特权级，但不会自动完成用户栈到内核栈的切换，因此在 `SAVE_ALL` 前仍可看到用户栈指针，而 `sscratch` 保存当前进程的内核栈顶。
+
+`SAVE_ALL` 使用 `sscratch` 辅助切换到内核栈，保存用户寄存器及相关 CSR，并将 `sscratch` 清零。RV64 下 TrapFrame 有 36 个 8 字节槽位，共 288 字节（`0x120`）。截图中的地址恰好满足：
+
+```text
+内核栈顶     0xffffffffc04a2000
+减去 0x120   0xffffffffc04a1ee0
+TrapFrame    0xffffffffc04a1ee0
+```
+
+进入 C 异常处理函数后，实际 `sp=0xffffffffc04a1ec0`，比 TrapFrame 起始地址低 32 字节，这是进入函数后使用内核栈空间的结果。实际 `a0` 已变成 TrapFrame 指针，但截图打印的结构体仍保留原用户现场：
+
+```text
+tf->gpr.sp = 2147483472 (0x7fffff50)
+tf->gpr.a0 = 18
+tf->epc    = 8388770 (0x8000a2)
+tf->cause  = 8
+tf->tval   = 0
+```
+
+因此系统调用分发必须读取 `tf->gpr.a0` 而不是 C 函数执行时的硬件 `a0`。同时，`sstatus` 中 SPP=0、SPIE=1、SIE=0，与来自用户态的 Trap 现场一致。
+
+截图二开头的用户地址断点为 `0x8000a0`，这是到达实际 `ecall` 前的观察位置；该图中的 `sepc` 和 TrapFrame 的 `epc` 都明确为 `0x8000a2`，故本节以实际触发异常的指令地址为准。
+
+#### （4）系统调用分发、返回值写回与 sret
+
+![sys_getpid 返回及用户现场恢复](figures/wanglezhi-getpid-return.png)
+
+*图 4.5.3-3：`sys_getpid` 返回、`__trapret` 以及用户程序恢复执行。*
+
+在 `exception_handler()` 中，`CAUSE_USER_ECALL` 分支将 `tf->epc` 增加 4，随后调用 `syscall()`。分发器读取保存的调用号 18，调用 `sys_getpid()`，并将返回值写入 TrapFrame 的 `gpr.a0`。截图中 GDB 的 `finish` 输出为：
+
+```text
+Value returned is $2 = 2
+```
+
+在 `__trapret` 入口（`kern/trap/trapentry.S:128`），`RESTORE_ALL` 尚未执行，实际 CSR 与内存中的待恢复现场存在以下差异：
+
+| 观察项目 | 实测值 |
+| --- | --- |
+| 硬件 `sepc` | `0x8000a2` |
+| `tf->epc` | `8388774`（`0x8000a6`） |
+| `tf->gpr.a0` | `2` |
+| `tf->gpr.sp` | `0x7fffff50` |
+| 当前 CPU `sp` | `0xffffffffc04a1ee0` |
+| `sscratch` | `0x0` |
+
+这说明内核已经更新了内存中的 TrapFrame，但还没有将新的返回地址写入硬件 `sepc`。`RESTORE_ALL` 随后恢复 `sstatus`、`sepc` 和通用寄存器，并根据 SPP=0 将内核栈顶重新写入 `sscratch`，为下一次用户态 Trap 做准备。执行 `sret` 后，CPU 回到 U Mode，并从 `ecall` 的下一条指令继续执行。
+
+截图中返回后的实际寄存器为：
+
+```text
+pc  0x8000a6
+sp  0x7fffff50
+a0  0x2 (2)
+```
+
+PC 前进 4 字节，原用户栈指针得到恢复，`a0` 由系统调用号 18 变成返回值 2。由此可以确认系统调用返回地址、栈切换和返回值传递均符合本实验设计。
+
+#### （5）调试结论与范围
+
+```text
+用户态 getpid()：a0=18，ecall
+    → scause=8，sepc=0x8000a2
+    → __alltraps / SAVE_ALL：切换内核栈并保存 TrapFrame
+    → exception_handler：tf->epc += 4
+    → syscall / sys_getpid：tf->gpr.a0 = 2
+    → __trapret / RESTORE_ALL
+    → sret：恢复用户 PC=0x8000a6、SP=0x7fffff50、a0=2
+```
+
+三张实际截图与上述数据共同记录了 uCore 层面的系统调用进入和返回过程。指导书还提出通过第二个 GDB 附加到 QEMU 进程、跟踪 QEMU 内部对 `ecall` 和 `sret` 的模拟实现；现有截图未展示该层面的断点和源码跟踪，因此本节不将其表述为已完成的实测结果。
 
 ---
 
@@ -1337,121 +1147,109 @@ Dirty COW（CVE-2016-5195）源于 Linux 在处理私有只读映射的写时复
 
 ## 5.1 用户态与内核态
 
-待学习和实验完成后补充。
+Lab4 创建的内核线程可以直接调用内核函数，而 Lab5 中的用户程序不能这样做。RISC-V 的 U Mode 与 S Mode 提供了不同的执行权限，页表中的 `PTE_U` 等标志则限制用户程序能够访问的内存。两者共同构成用户程序与内核之间的隔离：即使用户知道某个内核函数地址，也不能因此获得执行该函数所需的权限。
 
-重点包括：
+需要区分特权级切换与进程切换。执行 `ecall` 时，CPU 从用户态陷入内核态，当前进程通常仍然是原来的 `current`；只有需要等待资源、主动让出 CPU 或被调度器抢占时，才可能切换到另一个进程。系统调用返回也不必然伴随进程切换。
 
-```text
-U Mode
-S Mode
-特权级
-ecall
-sret
-```
-
----
+用户进程具有用户栈和内核栈。用户栈保存用户函数的执行信息，内核栈用于处理 Trap 和执行内核函数。内核不能无条件相信用户提供的栈指针，因此 `SAVE_ALL` 需要先取得可信的内核栈，再保存用户现场。这就是 Lab5 相比 Lab4 增加栈切换逻辑的原因。
 
 ## 5.2 系统调用
 
-待学习和实验完成后补充。
+系统调用不是普通函数调用。用户程序调用 `getpid()` 等库函数时，用户库按照本实验约定将系统调用号放入 `a0`、参数放入 `a1~a5`，再执行 `ecall`。CPU 通过 Trap 机制进入内核，由 `exception_handler()` 识别 `CAUSE_USER_ECALL`，之后才进入 `syscall()`。
 
-重点流程：
+内核采用系统调用表而不是为每种调用建立独立的异常入口。`syscall()` 读取 TrapFrame 中保存的调用号和参数，检查编号有效性，再调用相应的 `sys_xxx()`。包装函数负责参数转换和必要的地址检查，真正的进程管理工作由 `do_fork()`、`do_wait()` 等函数完成。
 
-```text
-用户程序
-    ↓
-系统调用封装
-    ↓
-ecall
-    ↓
-Trap
-    ↓
-syscall()
-    ↓
-具体系统调用
-```
+这里有两个容易混淆的细节：第一，系统调用号与返回值共用 `a0`，内核通过修改保存的 `tf->gpr.a0` 将结果交给用户程序；第二，`ecall` 的返回地址需要主动增加 4，而能够恢复的缺页异常应保留原指令地址。这是因为前者已经完成了请求处理，后者需要重新执行尚未成功的访存指令。
 
----
+用户指针的检查也属于系统调用设计的重要部分。例如 `wait` 的退出码地址不仅需要位于允许访问的用户地址范围，还需要具备写权限，并考虑 COW。否则用户可以通过向内核传入非法地址，绕过正常的用户态访问限制。
 
 ## 5.3 TrapFrame 与用户态返回
 
-待学习和实验完成后补充。
+TrapFrame 与 Lab4 中的 `context` 都用于保存执行信息，但用途不同。`context` 保存内核线程切换时需要恢复的寄存器，使 `switch_to()` 能够从之前的内核执行位置继续运行；TrapFrame 则保存 Trap 前的通用寄存器和相关 CSR，使内核能够恢复被打断的执行现场。
 
-重点包括：
+| 字段或寄存器 | 在本实验中的作用 |
+| --- | --- |
+| `sepc` / `tf->epc` | 保存 Trap 对应的指令地址以及之后的返回地址 |
+| `scause` / `tf->cause` | 区分系统调用、缺页和其他异常或中断 |
+| `stval` / `tf->tval` | 保存与异常有关的信息，例如缺页虚拟地址 |
+| `sstatus.SPP` | 记录陷入前的特权级，决定 `sret` 返回 U Mode 还是 S Mode |
+| `sstatus.SPIE` | 保存陷入前的 SIE 状态，供异常返回恢复 |
+| `sstatus.SIE` | 控制 S Mode 的全局中断使能 |
+| `sscratch` | 本实验用于辅助区分 Trap 来源并取得内核栈 |
 
-```text
-TrapFrame
-sepc
-sstatus
-sscratch
-sp
-RESTORE_ALL
-sret
-```
+在本实验的约定中，用户态运行时 `sscratch` 保存内核栈顶，内核态运行时将其置零。来自用户态的 Trap 通过 `SAVE_ALL` 切换栈并保存原用户 `sp`；来自内核态的 Trap 则继续使用内核栈。`RESTORE_ALL` 根据保存的 SPP 决定是否重新设置 `sscratch`，再恢复寄存器和栈指针。
 
----
+首次进入用户态时并没有真实的用户 Trap 可以恢复。因此 `load_icode()` 构造一个初始 TrapFrame，把 `epc` 设置为 ELF 入口、`sp` 设置为用户栈顶，清除 SPP 和 SIE，并设置 SPIE。之后复用已有 `forkrets()` 和 `__trapret`，让 `sret` 完成特权级切换。这与普通系统调用返回共用同一条底层路径，只是 TrapFrame 的来源不同。
 
 ## 5.4 用户进程地址空间
 
-待学习和实验完成后补充。
-
-主要关系：
+一个用户进程的地址空间不是一块连续的物理内存。进程看到的是虚拟地址，各虚拟页通过页表映射到物理页。Lab5 中几个结构的关系如下：
 
 ```text
 proc_struct
-    ↓
-mm_struct
-    ↓
-vma_struct
-    ↓
-页表
-    ↓
-PTE
-    ↓
-Page
+    ├── mm ──> mm_struct
+    │             ├── VMA 链表：合法地址区间与逻辑权限
+    │             └── pgdir：页表根地址
+    └── pgdir：切换地址空间时使用的页表物理地址
+                         ↓
+                      PTE → Page 对应的物理页
 ```
 
----
+VMA 和页表描述的是不同层次的信息。VMA 表示某段地址是否属于进程以及允许进行哪些操作；PTE 表示该虚拟页是否已经建立映射，以及硬件当前允许的访问方式。例如一段用户栈可以已经建立 VMA，但其中并非每一页都已经分配物理内存。COW 页面则可以在 VMA 中允许写入，却暂时在 PTE 中清除写权限。
+
+`mm_count` 记录地址空间被多少执行实体引用，物理页的 `page_ref()` 则记录页面引用情况。两者不能混为一谈：普通 fork 的父子进程可以拥有不同的 `mm_struct`，同时通过 COW 引用同一个物理页；`CLONE_VM` 则直接共享整个地址空间。
+
+切换进程时需要使用正确的页表根地址更新 `satp`。修改映射或权限之后还要处理 TLB，否则 CPU 可能继续使用旧的地址转换结果。例如建立 COW 时只清除内存中的 `PTE_W` 而不刷新相应 TLB，就可能使父进程仍然按旧权限写入共享页。
 
 ## 5.5 ELF 程序加载
 
-待学习和实验完成后补充。
+ELF 文件描述了程序如何被装入内存，并不等于已经建立好的用户地址空间。对于程序加载，主要关注 ELF Header 中的入口和 Program Header 表，而不是简单地将整个 ELF 文件复制到一块连续内存中执行。
 
-重点包括：
+`load_icode()` 遍历可加载段，依据 `p_va` 决定目标虚拟地址，依据 `p_offset` 和 `p_filesz` 确定从文件复制的数据，再按照 `p_memsz` 确定实际内存范围。若 `p_memsz > p_filesz`，多出的区域需要清零。例如未初始化的全局变量通常位于 BSS 中，文件不必保存大量零字节，但程序运行时必须获得符合要求的初始值。
 
-```text
-ELF Header
-Program Header
-代码段
-数据段
-BSS
-用户栈
-程序入口
-```
+段的起始地址可能不是页对齐的，因此装载过程要按页分配内存，并计算每页与实际文件数据区间的交集。不同段的读、写、执行权限也需要转换为 VMA 和 PTE 权限，而不是把所有用户页面都设置成可读写执行。
 
----
+加载完成后，内核还需建立用户栈、设置入口地址和用户态 TrapFrame。只有这几部分都准备好，程序才能通过异常返回路径开始执行。Lab5 的预加载仅改变 ELF 数据来源，并不省略上述装载步骤。
 
 ## 5.6 fork
 
-fork 建立子进程控制块和内核栈，并通过子进程 TrapFrame 的 a0 实现返回 0。父进程得到子 PID。普通 fork 提供各自独立的内存视图，COW 将物理页复制延迟到发生写入时。
+`fork()` 的特点是一次调用产生两个执行流。父进程获得子进程 PID，子进程获得 0。它们从同一个系统调用之后的位置继续运行，但此后可以由调度器分别调度。
 
----
+实现这一语义的关键不是让子进程再次执行 `fork()`，而是复制父进程的 TrapFrame。`copy_thread()` 为子进程建立内核栈上的现场，将其 `a0` 修改为 0，并保留已经推进的 `epc`；父进程的系统调用返回值由 `syscall()` 写入。子进程第一次被调度时通过已有返回路径恢复现场。
+
+`do_fork()` 还必须维护 PID 哈希表、全局进程链表和父子兄弟关系。这些关系不仅用于记录进程身份，也决定后续 `wait` 能否正确找到子进程、`exit` 能否把孤儿交给 init。PCB、内核栈和地址空间都准备完成后才将子进程置为可运行状态，能够避免调度到尚未初始化完成的进程。
+
+普通 fork 要求父子进程拥有独立的用户内存视图，但不要求一开始就使用不同的物理页。本实验通过 COW 实现这一点，而 `CLONE_VM` 的语义不同，它允许共享地址空间并直接观察对方的修改。
 
 ## 5.7 exec
 
-待学习和实验完成后补充。
+`fork` 和 `exec` 分别解决创建进程与替换程序的问题。`fork` 增加一个新的进程执行实体；`exec` 保留当前进程的身份，替换其用户地址空间和执行内容。常见的使用方式是先 fork，再由子进程 exec 新程序。本实验启动第一个用户程序时，先创建运行 `user_main()` 的内核线程，再通过 exec 将其转变为用户程序的执行环境。
 
----
+替换地址空间时，需要注意旧页表仍然可能被 CPU 使用，程序名和 ELF 数据也可能来自旧用户地址空间。因此本实验先保存后续需要的数据，再切换到内核页表，解除对旧 `mm` 的引用，最后建立新的程序映像。若旧空间已经释放而新程序装载失败，就不能简单返回原用户程序继续执行。
+
+exec 成功后，原来的用户函数调用链已经失效。新的 TrapFrame 决定接下来从 ELF 入口开始运行，而不是从原用户程序的 exec 调用之后继续执行。这也解释了为什么 `kernel_execve()` 成功时使用 `forkrets()` 而不是普通 C 函数返回。
 
 ## 5.8 exit 与 wait
 
-`exit` 是两阶段回收。`do_exit()` 立即释放当前进程拥有的用户地址空间，按 `mm_count` 决定是否真正释放共享映射和 COW 页；之后只保留退出码、PCB 和内核栈，将状态改为 `PROC_ZOMBIE`，通知父进程。父进程的 `do_wait()` 可以指定 PID 或等待任一子进程：找不到子进程返回 `-E_BAD_PROC`，有存活子进程则进入 `WT_CHILD` 睡眠，发现僵尸后先将退出码通过 `copy_to_user()` 写给父进程（该路径也处理 COW），然后从 PID 哈希表及父子链表移除，最后释放子进程内核栈和 PCB。父进程提前退出时，子进程改由 init 接管；它们后续退出仍能被回收。
+进程退出不等于立即释放全部资源。`do_exit()` 可以在切换到内核页表后解除用户地址空间引用，但此时还在使用当前进程的内核栈，不能直接释放它。退出码及 PCB 也需要保留，以便父进程获取结束状态。因此退出进程进入 `PROC_ZOMBIE`，再调用调度器离开 CPU。
 
----
+`do_wait()` 根据 PID 查找子进程。找到僵尸进程时，先取得退出码，必要时通过 `copy_to_user()` 写回，再移除进程链表和哈希表记录，释放内核栈与 PCB；若子进程仍存活，则设置 `PROC_SLEEPING` 和 `WT_CHILD` 后调度，等待被子进程退出事件唤醒。唤醒后重新检查，而不是直接假设目标已经退出。
+
+父进程提前退出时，子进程由 initproc 接管。这样即使原父进程不再存在，子进程退出后仍有回收者，避免长期留下僵尸进程。
+
+`yield` 和 `kill` 也涉及状态与调度，但与 exit 不同。`yield` 只提出重新调度请求，进程仍可继续运行；`kill` 设置 `PF_EXITING` 并在必要时唤醒目标，让目标在适当的内核处理路径完成退出，而不是由调用者直接释放正在使用的目标资源。时钟中断设置 `need_resched` 则使不主动让出 CPU 的用户程序也能被抢占。
 
 ## 5.9 Copy on Write
 
-COW 把进程的逻辑写权限与 PTE 的当前写权限分开。写缺页时，内核结合 VMA、COW 标记和引用计数，决定复制物理页或恢复独占页的写权限。
+如果 fork 时立即复制父进程所有用户物理页，创建成本会随地址空间中已映射的数据量增长。若子进程随后 exec 或只读取数据，这些复制可能没有必要。COW 利用页表保护将复制推迟到第一次写入。
+
+建立 COW 映射时，父子各有自己的页表，但原本可写的私有页暂时共享同一物理页。两边清除 `PTE_W`、设置 `PTE_COW` 并维护引用计数。当某一方写入时，硬件产生 Store Page Fault，内核检查 VMA 的逻辑权限以及 COW 标记。如果还有其他引用，就分配新页并复制数据；如果当前映射已经独占物理页，则可以直接恢复写权限，省去复制。
+
+需要区分普通只读页面与 COW 页面。前者本来就不允许写，不能仅因为发生写缺页就赋予写权限；后者逻辑上允许写，只是为延迟复制而暂时撤销硬件写权限。对于可恢复的 COW 缺页，处理完成后保持原 `epc`，让用户指令重新执行。
+
+内核直接通过物理页对应的内核地址写数据时，可能不经过用户 PTE 的硬件写保护。因此 `copy_to_user()` 必须显式检查权限并处理 COW，否则 `do_wait()` 写退出码之类的正常操作也可能改变其他进程共享的页面。跨页写入还需要考虑后一页检查或分配失败的问题，本实验先完成目标页准备再复制数据，专项测试验证了失败时目标字节保持原值。
+
+Dirty COW 案例进一步说明，权限判断、引用计数和实际写入之间必须保持一致。单核实验中的关中断临界区能够防止相关操作被本机中断打断，但不能据此认为已经验证了 Linux 多核环境下的全部并发安全问题。本实验实际验证的是 uCore 的页面隔离、写入权限和失败处理。
 
 ---
 
@@ -1459,65 +1257,126 @@ COW 把进程的逻辑写权限与 PTE 的当前写权限分开。写缺页时�
 
 ## 6.1 编译验证
 
-在本项目 `code/` 实际执行 `make clean` 和 `make -j4`，最终链接并生成 `bin/ucore.img`；混合编译日志见 `report/make-clean.log`、`report/make-build.log`。首次链接暴露 `print_pgdir()` 缺少定义，补充实际 Sv39 用户页表遍历后通过。编译仍有原有 `testbss.c` 越界用例警告，不影响镜像生成。
+最终本地验收在 `code/` 下执行：
+
+```bash
+make clean
+make -j4
+```
+
+交叉编译器版本为 SiFive GCC-Metal 10.2.0。终端关键输出如下（节选）：
+
+```text
+rm -f -r obj bin
++ cc kern/trap/trap.c
++ cc kern/trap/trapentry.S
++ cc kern/mm/pmm.c
++ cc kern/mm/vmm.c
++ cc kern/process/proc.c
++ cc kern/syscall/syscall.c
++ ld bin/kernel
+riscv64-unknown-elf-objcopy bin/kernel --strip-all -O binary bin/ucore.img
+```
+
+内核和用户程序均成功编译，最终生成 `bin/kernel` 和 `bin/ucore.img`。集成代码补充了 `print_pgdir()` 的 Sv39 页表遍历实现。编译中仍有两处警告：`kmalloc.c:92` 的整数到指针类型转换，以及 `testbss.c:29` 中测试非法访问的数组越界操作。两处警告均未阻止构建完成。
 
 ---
 
 ## 6.2 QEMU 运行验证
 
-本机 QEMU 8.2.2 的 `make qemu` 只显示 OpenSBI，未进入内核；改用本机已有 QEMU 4.1.1 执行 `make QEMU=/home/wlz/.local/opt/qemu-4.1.1/bin/qemu-system-riscv64 qemu` 后，观察到 `hello pass.`、`all user-mode processes have quit.`、`init check memory pass.`。通过 `timeout` 停止持续运行的监视器，混合编译的原始输出见 `report/qemu.log`。时钟中断补上 `need_resched`，使 `spin` 可被抢占；init 回收完用户进程后进入监视器，保持系统进程存活。监视器在串口无输入时退出，避免反复打印 `K>`，init 随后留在调度循环。无法恢复的用户读/取指缺页改为进程退出，避免重复触发同一故障。
+小组集成阶段使用 QEMU 4.1.1 运行默认的 hello 程序。启动和运行输出节选如下：
+
+```text
+memory management: default_pmm_manager
+check_alloc_page() succeeded!
+check_pgdir() succeeded!
+check_boot_pgdir() succeeded!
+use SLOB allocator
+kmalloc_init() succeeded!
+check_vma_struct() succeeded!
+check_vmm() succeeded.
+++ setup timer interrupts
+kernel_execve: pid = 2, name = "hello".
+Hello world!!.
+I am process 2.
+hello pass.
+all user-mode processes have quit.
+init check memory pass.
+```
+
+内存管理自检通过后，`kernel_execve()` 加载 PID 为 2 的 hello 程序。程序输出自身 PID 并正常结束，init 回收用户进程后完成内存检查。随后系统进入内核监视器。上述输出来自小组集成运行，与最终本地官方评分属于不同测试记录。
 
 ---
 
 ## 6.3 官方测试
 
-复现命令（首次先准备本地 GCC 9；交叉汇编器仍使用系统 RISC-V binutils）：
+最终验收采用 SiFive RISC-V GCC 10.2.0，在保留原版测试程序的情况下执行：
 
 ```bash
-./code/tools/setup-gcc9-local.sh
-export LAB5_GCC9_ROOT="$(pwd)/.toolchains/gcc9/root"
-cd code
 make clean
-make -j4 USER_CC=tools/gcc9-user.sh
-make USER_CC=tools/gcc9-user.sh QEMU=/home/wlz/.local/opt/qemu-4.1.1/bin/qemu-system-riscv64 grade
+make -j4
+make grade
 ```
 
-原版 `user/divzero.c` 保持不变。GCC 9 编译的 `report/divzero-disasm.log` 含真实 `divw` 指令，可与最终评分交叉核对。
+| 测试用例 | Result | Output |
+| --- | :---: | :---: |
+| `badsegment` | OK | OK |
+| `divzero` | OK | OK |
+| `softint` | OK | OK |
+| `faultread` | OK | OK |
+| `faultreadkernel` | OK | OK |
+| `hello` | OK | OK |
+| `testbss` | OK | OK |
+| `pgdir` | OK | OK |
+| `yield` | OK | OK |
+| `badarg` | OK | OK |
+| `exit` | OK | OK |
+| `spin` | OK | OK |
+| `forktest` | OK | OK |
 
-使用 GCC 13 编译内核、GCC 9 编译用户程序，并使用 QEMU 4.1.1，实际运行完整 `make grade`，日志见 `report/grade.log`，**Total Score: 130/130**。`badsegment`、`divzero`、`softint`、`faultread`、`faultreadkernel`、`hello`、`testbss`、`pgdir`、`yield`、`badarg`、`exit`、`spin`、`forktest` 均为 OK。最初 GCC 13 对原版 `1 / zero` 生成的代码不含除法指令，导致 `divzero` 输出 0。GCC 9 对同一原版文件生成 `divw`，QEMU 实际运行得到评分预期的 -1。此次纠正撤销了先前对测试文件的改写；没有修改评分脚本或断言。Makefile 增加 `USER_CC` 供用户程序选择编译器，内核继续使用原交叉编译器。GCC 9 从 Ubuntu 软件源下载并解压到本项目 `.toolchains/gcc9/`，未纳入 Git；以 `USER_CC="<GCC 9 可执行文件> -B<其 cc1 与交叉 as 所在目录>"` 传给 `make` 即可复现。评分脚本调用无 ELF 的 GDB 时需预先设置 RISC-V 架构，因此 Makefile 在缺少交叉 GDB 时使用 `tools/riscv-gdb.sh` 包装 `gdb-multiarch`，不改变评分逻辑。
+```text
+Total Score: 130/130
+```
+
+13 个测试用例的结果与输出检查全部通过。
+
+上述评分为已记录的 GCC 10.2.0 本地官方测试结果；最新整合版本重新构建成功，若再次执行官方评分，应以对应终端输出为准。
 
 ---
 
 ## 6.4 拓展任务验证
 
-### 用户程序预加载分析
+| 拓展任务 | 验证方式与结果 |
+| --- | --- |
+| 用户程序预加载 | 结合 Makefile、`KERNEL_EXECVE` 和 `load_icode()` 分析构建阶段与运行阶段，见 4.5.1 |
+| Copy on Write / Dirty COW | 小组专项测试通过，实际输出及页面状态见 4.3.7、4.5.2；Dirty COW 为原理分析 |
+| GDB 系统调用调试 | 小组调试中确认 `getpid()` 的调用号、栈切换、返回地址和返回值，见 4.5.3（三张实际截图） |
 
-结合本实验的 Makefile、`user_main()`、`KERNEL_EXECVE`、`kernel_execve()` 和 `load_icode()`，确认了 Lab5 中用户程序的基本加载方式。
-
-用户程序首先在编译阶段生成 ELF，并在链接内核时作为二进制数据放进 kernel。系统运行后，`user_main()` 通过 `KERNEL_EXECVE` 取得对应程序的数据，再由 `kernel_execve()`、`do_execve()` 和 `load_icode()` 建立真正的用户地址空间并加载程序。
-
-因此 Lab5 中“用户程序提前进入内核镜像”和“程序真正进入用户地址空间”是两个不同阶段。
-
-和普通操作系统相比，本实验省略了从文件系统查找和读取 ELF 的步骤，主要是为了在还没有实现完整文件系统的情况下，先学习用户进程、ELF 加载和用户态切换机制。
-
-### Copy on Write / Dirty COW
-
-专项测试通过真实 U 态写缺页、指令重试、父子页面隔离与内核写入保护检查，见 4.5.2。
-
-本次修改后重新运行 `python3 tools/test_function3.py`，末行实际输出 `[Lab5 F3] ALL TESTS PASS`，日志见 `report/function3.log`。另以 `make build-waitkill`、`make build-forktree` 生成对应镜像并在 QEMU 4.1.1 中运行：前者输出 `kill parent ok.`、`kill child1 ok.`，后者输出多层进程编号并完成 `init check memory pass.`，日志分别见 `report/waitkill.log`、`report/forktree.log`。
-
-### GDB 系统调用调试
-
-真实 `getpid()` 跟踪已完成，执行命令、寄存器和 TrapFrame 数值见 4.5.3；原始日志为 `report/gdb-getpid.log`，三张真实终端截图已保存至 `report/figures/`。
+`waitkill` 和 `forktree` 的运行结果分别记录于 4.4.7 和 4.3.7。
 
 ---
 
 # 七、实验结果
 
-实际 GDB 跟踪确认用户 `a0=18` 的 `ecall` 进入内核，`scause=8`，用户栈切换到内核栈，`sys_getpid()` 返回 PID 2，`sret` 后用户 PC 到 `0x8000a6` 且 `a0=2`。QEMU 的 `hello` 完成加载与退出；官方 `exit`、`yield`、`spin`、`forktest` 等全部为 OK，COW 专项回归全部通过。手动 `waitkill` 观察到 `kill parent ok.`、`kill child1 ok.`，`forktree` 产生多层进程并最终打印 `init check memory pass.`，未见进程恐慌。原测试文件不变时官方最终 **130/130**；三张真实 GDB 截图见 4.5.3。
+四个功能模块整合后，已记录的本地官方评分为 **130/130**，最新整合版本重新构建成功。小组集成阶段的 QEMU 运行、Function 3 专项测试和 GDB 调试结果如下。
+
+| 内容 | 结果 |
+| --- | --- |
+| 用户程序加载与执行 | `hello pass.`，内存检查通过 |
+| 系统调用 | GDB 跟踪 `getpid()`，返回 PID 2 |
+| 进程复制及 COW | 专项测试全部通过 |
+| 退出、等待、让出和终止 | 官方相关用例通过 |
+| waitkill / forktree | 终止与多层进程回收检查通过 |
+| 官方评分 | 130/130（SiFive GCC 10.2.0） |
+
+GDB 调试的三张实际截图及关键寄存器数据见 4.5.3。
 
 ---
 
 # 八、实验总结
 
-本次进程控制实现使用户进程能够通过 `exit` 释放地址空间、通过 `wait` 回收僵尸 PCB、通过 `yield` 主动让出 CPU，并通过 `kill` 请求目标在安全的 trap 返回路径退出。实现中最关键的是先切回内核页表再释放可能被 COW 共享的用户页，以及在父进程退出时保持 init 接管链表的一致性。集成验证同时补齐了页表诊断、时钟抢占、用户读缺页终止和 init 收尾行为；各改动均由实际构建或运行问题触发。GDB 跟踪把用户封装、TrapFrame、系统调用分发与 `sret` 串成了可核对的完整路径。恢复原版测试文件并改用 GCC 9 编译用户程序后，真实硬件除法测试和官方评分均通过；实验截图由真实终端抓取并保存。
+本次实验在 Lab4 的进程管理基础上加入了用户程序加载、系统调用和用户进程管理。通过 `load_icode()` 建立用户地址空间并构造 TrapFrame，再利用异常返回机制进入用户态；用户程序需要内核服务时，则通过 `ecall` 进入系统调用处理流程。
+
+实验中比较重要的是理解几个模块之间的联系。`fork()` 不仅需要创建 PCB，还要处理地址空间和子进程执行现场；`exit()` 与 `wait()` 配合完成资源回收，不能在进程仍使用内核栈时直接释放它。COW 拓展则将物理页复制推迟到写入时，同时要求正确维护页表权限和引用计数，内核写用户内存时也需要遵守这一规则。
+
+结合 GDB 中 `getpid()` 的寄存器变化，可以把用户态调用、内核处理和返回用户态的过程与前面实验学习的 Trap 机制联系起来。最终本地官方评分达到 130/130，小组 COW 专项测试也全部通过。
