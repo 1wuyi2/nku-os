@@ -568,7 +568,7 @@ init_main(void *arg)
     int pid = kernel_thread(user_main, NULL, 0);
     if (pid <= 0)
     {
-        panic("create user_main failed.\n");
+        panic("create user_main failed.\n"  );
     }
 
     while (do_wait(0, NULL) == 0)
