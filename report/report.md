@@ -6,7 +6,7 @@
 | --- | --- |
 | 实验名称 | Lab5：用户程序 |
 | 小组成员 | 2412771-谭锦睿、2413581-黄奕浩、2411302-王乐之 |
-| 完成日期 | 2026-12-02 |
+| 完成日期 | 2026-12-04（报告补充） |
 | 实验分支 | `lab5` |
 | 代码目录 | `code/` |
 | 报告目录 | `report/` |
@@ -43,7 +43,7 @@
 - [x] 功能模块四：进程退出、让出与终止
 - [x] 用户程序预加载方式分析
 - [x] Copy on Write 实现与 Dirty COW 原理分析、写入隔离验证
-- [x] GDB 系统调用调试（uCore 层面，三张实际截图）
+- [x] 三终端双重 GDB 系统调用调试（uCore 与 QEMU）
 - [x] 完成实验代码整合
 - [x] 完成编译验证
 - [x] 完成 QEMU 运行验证
@@ -69,19 +69,7 @@
 
 Lab5 在前面物理内存管理、虚拟内存、Trap 机制以及内核线程管理的基础上进一步加入用户进程，使用户程序能够运行在用户态，并通过系统调用请求内核提供服务。
 
-主要目标如下：
-
-1. 理解用户态与内核态之间的区别及切换过程；
-2. 理解用户程序通过 `ecall` 发起系统调用的过程；
-3. 理解系统调用号、参数和返回值的传递方式；
-4. 理解系统调用的异常入口和分发机制；
-5. 理解第一个用户进程的创建过程；
-6. 理解 ELF 用户程序加载到用户地址空间的过程；
-7. 理解 `mm_struct`、`vma_struct` 与页表之间的关系；
-8. 理解用户程序第一次从内核态进入用户态的过程；
-9. 理解 `fork()` 创建用户子进程的基本过程；
-10. 理解进程退出、等待、让出 CPU 和终止机制；
-11. 完成 Lab5 要求的四个功能模块，并进行编译、运行和测试验证。
+本实验的主要任务是完成用户态系统调用、第一个用户进程的创建与装载、用户进程复制以及退出、等待和调度相关功能。在此基础上，分析 ELF 装载与地址空间管理，完成 COW 拓展验证，并通过双重 GDB 理解系统调用过程中硬件与内核软件的配合。
 
 ---
 
@@ -97,8 +85,8 @@ Lab5 在前面物理内存管理、虚拟内存、Trap 机制以及内核线程�
 | RISC-V 交叉编译工具链 | SiFive GCC-Metal 10.2.0（`riscv64-unknown-elf-gcc`） |
 | 虚拟机 | QEMU |
 | 固件 | OpenSBI |
-| 调试工具 | RISC-V GDB（专项调试 GDB 15.1） |
-| GDB 专项调试环境 | 用户程序 GCC 9；QEMU 4.1.1 |
+| 调试工具 | SiFive RISC-V GDB 10.1；宿主机 GDB（版本未单独记录） |
+| GDB 专项调试环境 | SiFive GCC-Metal 10.2.0；带调试符号的 QEMU 4.1.1；OpenSBI v0.4 |
 | 版本管理 | Git |
 | 实验分支 | `lab5` |
 
@@ -367,11 +355,7 @@ else {
 }
 ```
 
-### 4.1.5 Prompt
-
-相关提示词见 `report/prompt.md`。
-
-### 4.1.6 测试与验证
+### 4.1.5 测试与验证
 
 整合后，系统调用相关官方用例均通过。GDB 对 `getpid()` 的跟踪验证了调用号传递、内核分发及返回值恢复，详见 4.5.3。
 
@@ -606,17 +590,13 @@ sstatus
 
 对 `PROC_ZOMBIE` 子进程，先取退出码，在关中断区间用 `unhash_proc()` 和 `remove_links()` 移除进程，再用 `put_kstack()` 和 `kfree()` 回收资源。如果子进程仍在运行，父进程进入 `PROC_SLEEPING/WT_CHILD` 并调用 `schedule()`，醒来后重新检查。
 
-### 4.2.10 主要涉及知识
-
-PCB 初始化、进程树、ELF 装载、VMA 与页表、用户栈、TrapFrame、`exec` 和 `wait`。
-
-### 4.2.11 实现过程
+### 4.2.10 初始化与模块衔接
 
 `alloc_proc()` 在 Lab4 基础上初始化 `wait_state`、`cptr`、`optr`、`yptr` 等字段。`kernel_thread()` 构造的 TrapFrame 保持 `SPP=1`，因此内核线程首次运行时仍处于 S Mode。
 
 `proc_init()` 建立 initproc，随后由 `init_main()` 创建执行 `user_main()` 的线程。程序装载后，当前进程获得新的用户地址空间和用户态 TrapFrame，再通过统一的 Trap 返回路径进入 U Mode。这里复用了 Lab4 的进程创建和调度机制，没有为用户进程另设调度框架。
 
-### 4.2.12 关键代码
+### 4.2.11 关键代码
 
 进入统一 Trap 返回路径：
 
@@ -636,11 +616,7 @@ tf->status = (read_csr(sstatus) | SSTATUS_SPIE) &
              ~(SSTATUS_SPP | SSTATUS_SIE);
 ```
 
-### 4.2.13 Prompt
-
-相关提示词见 `report/prompt.md`。
-
-### 4.2.14 测试与验证
+### 4.2.12 测试与验证
 
 整合后，`hello`、`testbss`、`exit` 等用例均通过，用户程序加载、BSS 初始化、用户态执行及退出回收能够正常配合。最终评分见 6.3。
 
@@ -771,11 +747,7 @@ cow_resolve()
 返回原指令重新执行
 ```
 
-### 4.3.6 Prompt
-
-相关提示词见 `report/prompt.md`。
-
-### 4.3.7 测试与验证
+### 4.3.6 测试与验证
 
 小组集成阶段在 `code/` 目录执行专项测试：
 
@@ -894,11 +866,7 @@ current->exit_code = error_code;
 
 `SYS_exit → sys_exit → do_exit → schedule`；`SYS_wait → do_wait → remove_links/put_kstack/kfree`；`SYS_yield → do_yield → trap 返回路径 → schedule`；`SYS_kill → do_kill → wakeup_proc → trap 返回路径 → do_exit`。时钟中断也设置 `need_resched`，使一直占用 CPU 的用户进程能被抢占。
 
-### 4.4.6 Prompt
-
-相关提示词见 `report/prompt.md`。
-
-### 4.4.7 测试与验证
+### 4.4.6 测试与验证
 
 最终官方测试中的 `exit`、`yield`、`spin` 和 `forktest` 均通过。小组集成阶段还通过 `make build-waitkill` 构建测试镜像，在 QEMU 中运行，关键输出为：
 
@@ -980,166 +948,322 @@ Dirty COW（CVE-2016-5195）是 Linux 私有只读内存映射的写时复制处
 
 模型用于说明旧许可为何不能用于已经变化的状态，并非 Linux 漏洞的实际复现。
 
-主要修改 `kern/mm/mmu.h`、`kern/mm/pmm.c`、`kern/mm/vmm.[ch]`、`kern/process/proc.c` 和 `kern/trap/trap.c`。专项测试验证了 COW 共享与分离、分配失败回滚、只读保护、内核写入路径、真实 U 态 Store Page Fault、原指令重试和父子数据隔离，全部通过；测试输出见 4.3.7。
+主要修改 `kern/mm/mmu.h`、`kern/mm/pmm.c`、`kern/mm/vmm.[ch]`、`kern/process/proc.c` 和 `kern/trap/trap.c`。专项测试验证了 COW 共享与分离、分配失败回滚、只读保护、内核写入路径、真实 U 态 Store Page Fault、原指令重试和父子数据隔离，全部通过；测试输出见 4.3.6。
 
 ![Lab5 本地 QEMU 的 COW 状态转换与专项测试结果](figures/huangyihao-lab5-cow-test.png)
 
 专项测试输出显示，fork 后父子共享同一物理页，引用计数为 2，两条映射均为 `W=0, COW=1`。子进程分离后写入 `0x31`，父进程仍读到 `0x21`。父进程之后写入时复用原物理页，恢复为 `W=1, COW=0`。真正只读的页拒绝写入，仍保留 `0x42`。随后通过了真实 U 态写缺页重试和 `do_wait()` 写回隔离检查，终端显示 `ALL TESTS PASS`。这些输出记录的是本地 uCore 的 COW 状态转换与写入保护验证。
 
-### 4.5.3 GDB 调试系统调用及返回
+### 4.5.3 双重 GDB 调试系统调用及返回
 
-**负责人：2411302-王乐之**
+**分工负责人：2411302-王乐之（原分工）；本节实测记录由谭锦睿补充。**
 
-本部分以 `hello` 程序中的 `getpid()` 为例，跟踪用户态执行 `ecall`、内核保存现场、系统调用分发和 `sret` 返回用户态的完整执行路径。以下观察以本组最新三张实际 GDB 截图为依据。专项调试采用 GCC 9 编译用户程序、QEMU 4.1.1 和 GDB 15.1；与最终官方测试使用的 GCC 10.2.0 环境有所区别。重新编译后应以实际反汇编和寄存器值为准，而不能直接套用本节地址。
+本节选取 `hello` 程序中的 `getpid()` 系统调用，在 GCC 10.2.0 和 QEMU 4.1.1 环境下进行三终端双重 GDB 调试，从 uCore 和 QEMU 两个层面观察异常进入、现场保存、系统调用处理及异常返回。以下按系统调用的执行顺序分析关键代码和实测结果。
 
-#### （1）调试准备与断点设计
+#### （1）调试环境及断点设置
 
-在 `code/` 目录中分别开启两个终端：
-
-```bash
-# 终端一：启动暂停等待调试的 QEMU
-make debug
-```
+三个终端各自承担不同任务：A 运行 QEMU 并显示内核输出，B 使用 RISC-V GDB 调试客户机，C 使用宿主机 GDB 附加 QEMU 进程，查看模拟 CPU 状态和 QEMU 的 C 代码。A、B 均在 `code/` 下执行。
 
 ```bash
-# 终端二：连接 QEMU 的 GDB 远程调试接口
+# A：使用带调试符号的 QEMU 启动已有 hello 镜像
+make debug QEMU="$HOME/src/qemu-4.1.1/build-debug/riscv64-softmmu/qemu-system-riscv64 -L $HOME/opt/qemu-4.1.1/share/qemu"
+# B：连接客户机调试接口
 make gdb
+# C：查询实际 QEMU 进程，再将 PID 替换成查询所得数字
+pgrep -af qemu-system-riscv64
+sudo gdb -q -p PID
 ```
 
-若使用本地安装的其他 QEMU 版本，可通过 `make QEMU=/实际路径/qemu-system-riscv64 debug` 指定。`make gdb` 默认加载内核符号，因此可以直接通过 `__alltraps`、`exception_handler`、`sys_getpid` 等内核符号设置断点；用户 ELF 的符号需要单独加载，或者通过其反汇编确定 `ecall` 地址后直接设置地址断点。
+`make debug` 使用 `-s -S` 开启 1234 端口并暂停虚拟 CPU。B 加载内核符号后，补充用户 ELF 符号；C 附加的是 QEMU 本身而非 `make` 进程。两个 GDB 控制的对象不同：B 暂停客体 CPU 时 QEMU 仍可处理调试请求，而 C 暂停 QEMU 时，B 的远程请求可能无法得到响应。因此，在恢复任何一侧运行前，应先确认下一处断点已经设置成功。
 
-例如，重新调试时可用以下命令确认用户程序中的 `ecall` 位置（该命令为复查方法，不是截图中的执行记录）：
-
-```bash
-riscv64-unknown-elf-objdump -d obj/__user_hello.out | grep -B 8 -A 5 ecall
+```gdb
+# B
+set pagination off
+set remotetimeout unlimited
+add-symbol-file obj/__user_hello.out
+tbreak *0x8000a2 if $a0 == 18
 ```
 
-本次记录所使用的关键观察点如下：
+宿主机侧使用 `riscv_cpu_do_interrupt` 和 `helper_sret` 捕获异常进入和返回。客户机侧依次观察 `__alltraps`、SAVE_ALL 结束位置、内核 `syscall()`、`sys_getpid()`、`__trapret` 和用户返回地址。`tbreak` / `thbreak` 为临时断点，命中一次后自动删除；`thbreak` 使用硬件断点接口，不依赖改写目标指令。
 
-| 观察点 | 调试目的 |
-| --- | --- |
-| `0x80200000` | 内核物理入口，确认启动进度 |
-| `0x8000a2` | 用户态 `ecall`，检查调用号与用户栈 |
-| `__alltraps` | Trap 入口，观察硬件保存的 CSR |
-| `exception_handler` | 检查完成 `SAVE_ALL` 后的内核栈与 TrapFrame |
-| `sys_getpid` | 确认实际系统调用及返回值 |
-| `__trapret` | 检查恢复前的 TrapFrame |
-| `0x8000a6` | 用户返回地址，检查恢复后的 PC、SP 和 a0 |
+#### （2）用户态 ecall 执行前
 
-用户程序共用系统调用封装，可在 `ecall` 处使用 `$a0 == 18` 作为条件，筛选 `SYS_getpid`。常用观察命令为 `x/i $pc`、`info registers pc sp a0 a1 a2 a3 a4 a5`、`info registers scause sepc sstatus sscratch`，以及在异常处理函数中执行 `p/x *tf`。在 `__trapret` 入口处，可以使用 `p/x *(struct trapframe *)$sp` 检查待恢复的现场。这些命令可直接在 GDB 中输入，无须依赖额外的调试脚本。
+B 命中条件断点后，保存原 PC 和用户栈指针，并查看反汇编和参数寄存器：
 
-#### （2）用户态执行 ecall
-
-![getpid 系统调用的用户态 ecall 断点](figures/wanglezhi-getpid-ecall.png)
-
-*图 4.5.3-1：用户程序在 `ecall` 执行前的寄存器状态。*
-
-截图中关键数据整理如下：
-
-```text
-=> 0x8000a2: ecall
-pc  0x8000a2
-sp  0x7fffff50
-a0  0x12 (18)
-a1  0xa
-a2  0x800638
-a3  0x7fffffa8
-a4  0x0
-a5  0xf
+```gdb
+set $user_pc = $pc
+set $user_sp = $sp
+x/8i $pc
+info registers pc sp a0 a1 a2 a3 a4 a5
+monitor info registers
 ```
 
-`a0=18` 对应 `SYS_getpid`，`sp=0x7fffff50` 位于用户栈。虽然 `a1` 至 `a5` 中存在数据，但 `getpid()` 不需要参数，内核包装函数不使用这些参数槽。此时 CPU 尚未执行 `ecall`，用户程序还处于系统调用请求发出的阶段。
+![用户态 ecall 执行前的反汇编与寄存器](figures/01_ecall_before.png)
 
-#### （3）进入内核并保存现场
+*图 4.5.3-1：getpid 调用前的用户现场。*
 
-![Trap 入口与 SAVE_ALL 后的 TrapFrame](figures/wanglezhi-getpid-trap.png)
+PC 为 `0x8000a2`，当前指令为 `ecall`；sp 为 `0x7fffff50`，a0 为 `0x12`（18），即 `SYS_getpid`。a1 至 a5 虽然含有数据，但 getpid 不需要参数，内核包装函数不会使用这些参数槽。下一条指令位于 `0x8000a6`，用于保存返回值 a0，之后恢复用户库函数的栈空间。
 
-*图 4.5.3-2：`__alltraps` 与 `exception_handler` 处的实际调试结果。*
+![ecall 前的 QEMU Monitor 寄存器输出](figures/01_ecall_csr.png)
 
-截图中的 `__alltraps` 断点位于 `kern/trap/trapentry.S:119`，`exception_handler` 断点位于 `kern/trap/trap.c:153`。两处关键寄存器及现场数据如下：
+*图 4.5.3-2：异常发生前的 CSR 配置。*
 
-| 观察项目 | `__alltraps`，SAVE_ALL 前 | `exception_handler`，SAVE_ALL 后 |
+Monitor 输出中的 `medeleg=0xb109`，其第 8 位为 1，说明来自 U Mode 的环境调用异常被委托给 S Mode。此时 `mstatus=0x8000000000046002`。由于本次远程 GDB 读取部分 S 态 CSR 时返回 E14，后续改用宿主 GDB 中的 CPU 状态结构体观察这些寄存器。
+
+#### （3）QEMU 处理 ecall 与异常进入
+
+在 C 中设置条件临时断点，避免 hello 输出字符时的其他系统调用干扰。C 恢复运行后，B 继续执行 ecall，随后 C 命中断点：
+
+```gdb
+tbreak riscv_cpu_do_interrupt if ((RISCVCPU *)cs)->env.pc == 0x8000a2 && ((RISCVCPU *)cs)->env.gpr[10] == 18
+c
+```
+
+```gdb
+bt 4
+p cs->exception_index
+set $e = &((RISCVCPU *)cs)->env
+p $e->priv
+p/x $e->pc
+p/x $e->medeleg
+p/x ($e->medeleg & 0x100)
+```
+
+![QEMU 异常处理入口及 CPU 状态](figures/02_ecall_exception_before.png)
+
+*图 4.5.3-3：宿主机断点命中时的异常编号、调用栈和委托配置。*
+
+调用栈显示 `tcg_cpu_exec → cpu_exec → cpu_handle_exception → riscv_cpu_do_interrupt`。在 `target/riscv/cpu_helper.c:507` 处，`cs->exception_index=8`，`priv=0`，`pc=0x8000a2`，与客户机观察结果一致。此时 QEMU 已识别异常，但架构相关的异常进入处理尚未完成。
+
+继续记录 `mstatus`、`stvec`、`sscratch` 和 `gpr[2]`，使用 `finish` 执行完整个异常处理函数，再读取相同状态以及 `scause`、`sepc`。
+
+![异常处理完成后的寄存器状态](figures/03_ecall_exception_after.png)
+
+*图 4.5.3-4：QEMU 模拟硬件完成异常进入。*
+
+| 项目 | 处理前 | 处理后 |
 | --- | --- | --- |
-| `scause` | `0x8` | `0x8` |
-| `sepc` | `0x8000a2` | `0x8000a2` |
-| `sstatus` | `0x8000000000046020` | `0x8000000000046020` |
-| `sscratch` | `0xffffffffc04a2000` | `0x0` |
-| 当前 CPU `sp` | `0x7fffff50` | `0xffffffffc04a1ec0` |
-| 当前 CPU `a0` | `0x12` | `0xffffffffc04a1ee0` |
-| TrapFrame 地址 | 尚未构造 | `0xffffffffc04a1ee0` |
+| priv | 0（U） | 1（S） |
+| pc | `0x8000a2` | `0xffffffffc0200e70` |
+| scause | 未记录 | `0x8` |
+| sepc | 未记录 | `0x8000a2` |
+| stvec | `0xffffffffc0200e70` | 不变 |
+| mstatus | `0x8000000000046002` | `0x8000000000046020` |
+| sscratch | `0xffffffffc04b1000` | 不变 |
+| sp（gpr[2]） | `0x7fffff50` | 不变 |
 
-`scause=8` 表示 U Mode 环境调用，`sepc` 保存触发 Trap 的 `ecall` 地址。进入 Trap 时，硬件根据异常入口设置改变执行位置及特权级，但不会自动完成用户栈到内核栈的切换，因此在 `SAVE_ALL` 前仍可看到用户栈指针，而 `sscratch` 保存当前进程的内核栈顶。
+`riscv_cpu_do_interrupt()` 根据异常原因、当前特权级及委托配置选择处理层级。对于本次委托到 S 态的同步异常，QEMU 保存原 PC 到 `sepc`，设置 `scause`，更新状态寄存器，选择 `stvec` 所指定的入口并切换特权级。上述为结合函数职责和实测结果整理的关键流程，并非逐行单步记录。
 
-`SAVE_ALL` 使用 `sscratch` 辅助切换到内核栈，保存用户寄存器及相关 CSR，并将 `sscratch` 清零。RV64 下 TrapFrame 有 36 个 8 字节槽位，共 288 字节（`0x120`）。截图中的地址恰好满足：
+从 `mstatus` 的变化可以看出，SIE（bit 1）由 1 变为 0，SPIE（bit 5）由 0 变为 1，SPP（bit 8）为 0，记录异常来自用户态。值得注意的是，sp 和 sscratch 都没有改变。硬件已经进入 S 态，但还未完成栈切换，后续必须由 uCore 的汇编入口处理。
 
-```text
-内核栈顶     0xffffffffc04a2000
-减去 0x120   0xffffffffc04a1ee0
-TrapFrame    0xffffffffc04a1ee0
+#### （4）uCore 切换内核栈并分配 TrapFrame
+
+为了可靠地停在内核陷阱入口，重新调试时在 B 的 ecall 断点处提前执行：
+
+```gdb
+set riscv use-compressed-breakpoints off
+thbreak *0xffffffffc0200e70
+info breakpoints
 ```
 
-进入 C 异常处理函数后，实际 `sp=0xffffffffc04a1ec0`，比 TrapFrame 起始地址低 32 字节，这是进入函数后使用内核栈空间的结果。实际 `a0` 已变成 TrapFrame 指针，但截图打印的结构体仍保留原用户现场：
+C 捕获异常并执行 `finish` 后恢复 QEMU，B 命中 `__alltraps`。此时 PC 等于 stvec，sp 仍为用户栈地址。使用 `x/12i $pc` 查看汇编，随后执行三次 `si`，分别观察栈交换、条件跳转和空间分配：
 
-```text
-tf->gpr.sp = 2147483472 (0x7fffff50)
-tf->gpr.a0 = 18
-tf->epc    = 8388770 (0x8000a2)
-tf->cause  = 8
-tf->tval   = 0
+```asm
+csrrw sp,sscratch,sp
+bnez  sp, ...
+csrr  sp,sscratch       # 本次用户态陷阱跳过此指令
+addi  sp,sp,-288
 ```
 
-因此系统调用分发必须读取 `tf->gpr.a0` 而不是 C 函数执行时的硬件 `a0`。同时，`sstatus` 中 SPP=0、SPIE=1、SIE=0，与来自用户态的 Trap 现场一致。
+![内核栈切换和 TrapFrame 空间分配](figures/04_kernel_stack_switch.png)
 
-截图二开头的用户地址断点为 `0x8000a0`，这是到达实际 `ecall` 前的观察位置；该图中的 `sepc` 和 TrapFrame 的 `epc` 都明确为 `0x8000a2`，故本节以实际触发异常的指令地址为准。
+*图 4.5.3-5：逐条执行 SAVE_ALL 开头的三条有效指令。*
 
-#### （4）系统调用分发、返回值写回与 sret
-
-![sys_getpid 返回及用户现场恢复](figures/wanglezhi-getpid-return.png)
-
-*图 4.5.3-3：`sys_getpid` 返回、`__trapret` 以及用户程序恢复执行。*
-
-在 `exception_handler()` 中，`CAUSE_USER_ECALL` 分支将 `tf->epc` 增加 4，随后调用 `syscall()`。分发器读取保存的调用号 18，调用 `sys_getpid()`，并将返回值写入 TrapFrame 的 `gpr.a0`。截图中 GDB 的 `finish` 输出为：
-
-```text
-Value returned is $2 = 2
-```
-
-在 `__trapret` 入口（`kern/trap/trapentry.S:128`），`RESTORE_ALL` 尚未执行，实际 CSR 与内存中的待恢复现场存在以下差异：
-
-| 观察项目 | 实测值 |
+| 阶段 | sp 实测值 |
 | --- | --- |
-| 硬件 `sepc` | `0x8000a2` |
-| `tf->epc` | `8388774`（`0x8000a6`） |
-| `tf->gpr.a0` | `2` |
-| `tf->gpr.sp` | `0x7fffff50` |
-| 当前 CPU `sp` | `0xffffffffc04a1ee0` |
-| `sscratch` | `0x0` |
+| 进入 `__alltraps` | `0x7fffff50` |
+| `csrrw` 执行后 | `0xffffffffc04b1000` |
+| `bnez` 跳转后 | `0xffffffffc04b1000` |
+| `addi` 执行后 | `0xffffffffc04b0ee0` |
 
-这说明内核已经更新了内存中的 TrapFrame，但还没有将新的返回地址写入硬件 `sepc`。`RESTORE_ALL` 随后恢复 `sstatus`、`sepc` 和通用寄存器，并根据 SPP=0 将内核栈顶重新写入 `sscratch`，为下一次用户态 Trap 做准备。执行 `sret` 后，CPU 回到 U Mode，并从 `ecall` 的下一条指令继续执行。
+交换指令将 sscratch 中的内核栈顶写入 sp，并把原用户 sp 放入 sscratch；由于新的 sp 非零，分支跳过内核态陷阱使用的恢复指令。实际分配大小经 GDB 验证如下：
 
-截图中返回后的实际寄存器为：
-
-```text
-pc  0x8000a6
-sp  0x7fffff50
-a0  0x2 (2)
+```gdb
+p/d (unsigned long)0xffffffffc04b1000 - (unsigned long)$sp
+p/d sizeof(struct trapframe)
 ```
 
-PC 前进 4 字节，原用户栈指针得到恢复，`a0` 由系统调用号 18 变成返回值 2。由此可以确认系统调用返回地址、栈切换和返回值传递均符合本实验设计。
+两项结果均为 288，即 32 个通用寄存器槽和 4 个 CSR 槽，每项占 8 字节。
 
-#### （5）调试结论与范围
+#### （5）SAVE_ALL 保存现场并传递 TrapFrame
 
-```text
-用户态 getpid()：a0=18，ecall
-    → scause=8，sepc=0x8000a2
-    → __alltraps / SAVE_ALL：切换内核栈并保存 TrapFrame
-    → exception_handler：tf->epc += 4
-    → syscall / sys_getpid：tf->gpr.a0 = 2
-    → __trapret / RESTORE_ALL
-    → sret：恢复用户 PC=0x8000a6、SP=0x7fffff50、a0=2
+在 `addi` 之后保存 TrapFrame 指针，通过反汇编确定保存指令结束的位置，再设置临时硬件断点：
+
+```gdb
+set $tf = (struct trapframe *)$sp
+thbreak *0xffffffffc0200eda
+c
 ```
 
-三张实际截图与上述数据共同记录了 uCore 层面的系统调用进入和返回过程。指导书还提出通过第二个 GDB 附加到 QEMU 进程、跟踪 QEMU 内部对 `ecall` 和 `sret` 的模拟实现；现有截图未展示该层面的断点和源码跟踪，因此本节不将其表述为已完成的实测结果。
+SAVE_ALL 后半部分先保存通用寄存器，再用 `csrrw s0,sscratch,zero` 取回原用户 sp 并清零 sscratch；通过 `csrr` 读取 sstatus、sepc、stval 和 scause，并保存到相应槽位。最后执行 `mv a0,sp`，把 TrapFrame 地址传给 `trap()`。在断点处查看结构体，再单步执行 `mv a0,sp`，停在 `jal trap` 前。
+
+![完整 TrapFrame 与 trap 函数参数](figures/05_trapframe_save.png)
+
+*图 4.5.3-6：结构体定义、保存的现场和函数调用参数。*
+
+| 项目 | 实测值 |
+| --- | --- |
+| sizeof(struct trapframe) | 288 |
+| $tf | `0xffffffffc04b0ee0` |
+| gpr.sp | `0x7fffff50` |
+| gpr.a0 | 18 |
+| status | `0x8000000000046020` |
+| epc | `0x8000a2` |
+| tval | 0 |
+| cause | 8 |
+| 当前 PC | `0xffffffffc0200edc`（`jal trap`） |
+| 当前 sp、a0 | `0xffffffffc04b0ee0` |
+
+实际 a0 已经是 C 函数参数，而 `gpr.a0` 仍保存用户调用号。因此内核必须从 TrapFrame 中读取系统调用号，不能直接读取此时的硬件 a0。当前工程使用成员 `tval` 而非 `badvaddr`；通过 `ptype struct trapframe` 确认了结构体定义。
+
+#### （6）系统调用分发及返回值写回
+
+B 单步进入 `trap()` 后，查看 `exception_handler()` 源码，并在内核 `syscall()` 入口设置断点：
+
+```gdb
+list exception_handler
+thbreak kern/syscall/syscall.c:syscall
+c
+p/x $tf
+p/x current->tf
+p/d current->pid
+p/x $tf->epc
+p/d $tf->gpr.a0
+```
+
+![用户态异常分支与内核 syscall 入口](figures/06a_syscall_dispatch.png)
+
+*图 4.5.3-7：epc 修正及当前进程的 TrapFrame。*
+
+实际 `current->tf` 与 `$tf` 均为 `0xffffffffc04b0ee0`，PID 为 2。进入 `syscall()` 时，epc 已从 `0x8000a2` 变为 `0x8000a6`，而 gpr.a0 仍为 18。这与 `trap.c` 中的 `tf->epc += 4` 一致：硬件保存的是异常指令地址，内核负责将系统调用的返回地址推进到下一条指令。
+
+随后在内核 `sys_getpid()` 处设置断点，检查调用栈和返回值来源：
+
+```gdb
+thbreak kern/syscall/syscall.c:sys_getpid
+c
+bt 6
+p/d current->pid
+p/d $tf->gpr.a0
+list
+```
+
+![sys_getpid 调用链及函数源码](figures/06b_syscall_callchain.png)
+
+*图 4.5.3-8：从汇编陷阱入口到具体系统调用的调用栈。*
+
+调用栈完整显示 `__alltraps → trap → trap_dispatch → exception_handler → syscall → sys_getpid`。`syscall()` 使用调用号 18 从函数指针表中选择 `sys_getpid()`，后者直接返回 `current->pid`。GDB 在函数内显示 PID 为 2，TrapFrame 中的 a0 此时仍是 18。
+
+执行 `finish` 得到返回值 2，再停在现场恢复入口：
+
+```gdb
+finish
+thbreak *0xffffffffc0200ee0
+c
+p/d $tf->gpr.a0
+p/x $tf->epc
+p/x $tf->gpr.sp
+info registers pc sp
+```
+
+![系统调用返回值写回 TrapFrame](figures/07_syscall_result.png)
+
+*图 4.5.3-9：RESTORE_ALL 执行前的待恢复现场。*
+
+`__trapret` 处的 PC 为 `0xffffffffc0200ee0`，sp 仍指向 TrapFrame，`gpr.a0=2`、`epc=0x8000a6`、`gpr.sp=0x7fffff50`。可见返回值已经写入内存中的 TrapFrame，接下来才由 RESTORE_ALL 恢复实际寄存器。
+
+#### （7）QEMU 处理 sret 与返回用户态
+
+RESTORE_ALL 从 TrapFrame 恢复 sstatus、sepc 和通用寄存器，根据 SPP 为 0 的情况将内核栈顶重新写入 sscratch，最后恢复用户 sp。本次反汇编显示 `sret` 位于 `0xffffffffc0200f3c`。
+
+为补充宿主机侧的观察，另一次运行停在 getpid 的 ecall 前，在 B 提前设置用户返回断点 `thbreak *0x8000a6`，C 附加 QEMU 后设置如下断点，并通过 `info breakpoints` 确认设置成功。先恢复 C，再继续 B，最终 C 命中 `target/riscv/op_helper.c:76`。
+
+```gdb
+tbreak helper_sret if env->sepc == 0x8000a6 && env->gpr[10] == 2
+info breakpoints
+c
+```
+
+在 C 中记录 sret 前后的模拟 CPU 状态：
+
+```gdb
+bt 4
+set $e = env
+p $e->priv
+p/x $e->sepc
+p/d $e->gpr[10]
+p/x $e->gpr[2]
+p/x $e->mstatus
+p/x ($e->mstatus & 0x100)
+p/x $e->sscratch
+finish
+p $e->priv
+p/x $e->mstatus
+p/x $e->sscratch
+```
+
+![QEMU helper_sret 执行前后的状态](figures/08_sret_privilege_switch.png)
+
+*图 4.5.3-10：sret 模拟执行和特权级恢复。*
+
+| 项目 | 执行前 | 执行后 |
+| --- | --- | --- |
+| priv | 1（S） | 0（U） |
+| sepc | `0x8000a6` | 未再次读取 |
+| a0 | 2 | 客户机返回断点确认仍为 2 |
+| sp | `0x7fffff50` | 客户机返回断点确认不变 |
+| mstatus | `0x8000000000046020` | `0x8000000000046002` |
+| SPP（bit 8） | 0 | 0（由 mstatus 得出） |
+| sscratch | `0xffffffffc04b1000` | 不变 |
+
+`helper_sret()` 的主要职责是检查执行权限，取得 sepc 指定的返回地址，根据 SPP 恢复特权级，并更新中断使能相关状态。此次 `finish` 的返回值为 8388774，即 `0x8000a6`，随后生成的宿主代码继续使用该目标地址。上表中的状态变化按实际 QEMU 4.1.1 输出记录，不将其推广为所有版本的 CSR 实现细节。
+
+C 执行 `c` 后，B 命中用户返回断点，检查 PC、sp 和 a0，并与之前保存的现场比较：
+
+```gdb
+info registers pc sp a0
+x/i $pc
+p $pc == $user_pc + 4
+p $sp == $user_sp
+```
+
+![系统调用返回后的用户寄存器](figures/09_user_return.png)
+
+*图 4.5.3-11：返回地址、用户栈和系统调用结果的最终验证。*
+
+PC 为 `0x8000a6`，当前指令为 `sd a0,28(sp)`，sp 为 `0x7fffff50`，a0 为 2。两个比较表达式均返回 1。至此，getpid 的调用号传递、硬件异常进入、软件现场保存、系统调用分发、现场恢复及特权级返回都获得了对应的调试证据。
+
+#### （8）TCG 指令翻译及与 Lab2 的联系
+
+QEMU 在 x86-64 宿主机上运行 RISC-V 客体代码时，不能直接执行客体机器指令。TCG（Tiny Code Generator）将客体指令译成中间操作，再生成宿主机器代码，通常以 Translation Block（TB）为单位执行和缓存。对于涉及异常或特权级切换的指令，生成的代码可以调用 QEMU 的 C helper 完成复杂的 CPU 状态更新。
+
+本次 ecall 的宿主调用栈显示异常由 `cpu_exec()` 进入 `cpu_handle_exception()`，再由 RISC-V 的异常处理函数更新架构状态；sret 的调用栈则直接显示 `cpu_loop_exec_tb → cpu_tb_exec → code_gen_buffer → helper_sret`。其中 `code_gen_buffer` 是动态生成代码所在的区域。这说明 helper 不是由 uCore 直接调用，而是由 QEMU 的执行机制调用。此次观察的是异常处理与已生成代码的执行，没有单独在翻译器内部设置断点，也没有采集 TCG 中间操作日志。
+
+Lab2 的双重 GDB 调试同样运行在 QEMU 的模拟执行框架上，但主要关注客体虚拟地址如何经 MMU/TLB 和页表转换为物理地址。TCG 指令翻译与 MMU 地址翻译不是同一件事：前者处理指令的执行形式，后者处理访存地址与权限。Lab5 中 ecall 前的用户指令、内核入口取指和 TrapFrame 读写仍需要地址转换，而异常进入与返回又改变了模拟 CPU 的权限状态。两次实验从不同角度观察了 QEMU 如何用软件实现 RISC-V 硬件行为。
+
+#### （9）调试中遇到的问题及 AI 辅助排查
+
+调试过程中遇到的主要问题及解决方法如下。
+
+| 问题 | 排查与处理 |
+| --- | --- |
+| 宿主 GDB 找不到 QEMU 内部函数 | 向 AI 提供 `info functions` 的空输出后，按建议使用 `file` 和 `readelf -S` 检查，确认安装目录中的 QEMU 为 stripped 版本；通过 `find` 找到 `build-debug` 下保留调试信息的编译产物。随后通过 `make debug QEMU=...` 指定该版本，无须重新编译。 |
+| 用户态无法设置内核入口断点 | `thbreak *0xffffffffc0200e70` 报 Cannot access memory。根据排查建议关闭 GDB 对压缩断点长度的自动判断（`set riscv use-compressed-breakpoints off`），再次设置临时硬件断点成功。这是针对当前 GDB 环境的处理，不改变客体指令集。 |
+| 恢复 QEMU 后错过陷阱入口 | 初次按 AI 建议删除断点并依赖 Ctrl+C 异步暂停，结果 hello 直接运行结束。重新安排顺序：在执行 ecall 之前预设客体内核入口断点，宿主异常处理完成后由该断点接管。 |
+| 宿主 sret 断点未生效 | 中途尝试暂停宿主 GDB 设置断点时，没有获得正常的断点创建提示，客户机已经返回。解决方法是在客体 ecall 暂停时附加宿主 GDB，提前设置并检查 sret 条件断点，再恢复执行。 |
+| GDB 表达式与字段名称错误 | 栈指针直接参与减法出现类型错误，使用 `unsigned long` 显式转换后得到 288；访问 `badvaddr` 失败后，使用 `ptype` 确认实际字段是 `tval`。 |
+
+AI 主要用于解释寄存器和调用栈、设计断点、排查调试环境以及调整操作顺序。部分初始建议并不适用，最终以终端输出为准。例如在断点未确认设置成功时继续运行会丢失现场，不能仅凭出现 `(gdb)` 或输入过命令就认为断点有效。实验中通过 `info breakpoints`、实际命中提示及前后寄存器比较完成验证。本节记录了本次实际交互中的主要排查过程；其他实验提示词统一见 `report/prompt.md`。
 
 ---
 
@@ -1349,10 +1473,10 @@ Total Score: 130/130
 | 拓展任务 | 验证方式与结果 |
 | --- | --- |
 | 用户程序预加载 | 结合 Makefile、`KERNEL_EXECVE` 和 `load_icode()` 分析构建阶段与运行阶段，见 4.5.1 |
-| Copy on Write / Dirty COW | 小组专项测试通过，实际输出及页面状态见 4.3.7、4.5.2；Dirty COW 为原理分析 |
-| GDB 系统调用调试 | 小组调试中确认 `getpid()` 的调用号、栈切换、返回地址和返回值，见 4.5.3（三张实际截图） |
+| Copy on Write / Dirty COW | 小组专项测试通过，实际输出及页面状态见 4.3.6、4.5.2；Dirty COW 为原理分析 |
+| GDB 系统调用调试 | 三终端双重 GDB 验证 getpid 的异常进入、TrapFrame、系统调用分发与 sret 返回，见 4.5.3（11 张实测截图） |
 
-`waitkill` 和 `forktree` 的运行结果分别记录于 4.4.7 和 4.3.7。
+`waitkill` 和 `forktree` 的运行结果分别记录于 4.4.6 和 4.3.6。
 
 ---
 
@@ -1363,13 +1487,13 @@ Total Score: 130/130
 | 内容 | 结果 |
 | --- | --- |
 | 用户程序加载与执行 | `hello pass.`，内存检查通过 |
-| 系统调用 | GDB 跟踪 `getpid()`，返回 PID 2 |
+| 系统调用 | 双重 GDB 跟踪 `getpid()`，验证 U → S → U、现场恢复及返回 PID 2 |
 | 进程复制及 COW | 专项测试全部通过 |
 | 退出、等待、让出和终止 | 官方相关用例通过 |
 | waitkill / forktree | 终止与多层进程回收检查通过 |
 | 官方评分 | 130/130（SiFive GCC 10.2.0） |
 
-GDB 调试的三张实际截图及关键寄存器数据见 4.5.3。
+双重 GDB 的 11 张实测截图、关键寄存器和问题排查记录见 4.5.3。
 
 ---
 
@@ -1379,4 +1503,4 @@ GDB 调试的三张实际截图及关键寄存器数据见 4.5.3。
 
 实验中比较重要的是理解几个模块之间的联系。`fork()` 不仅需要创建 PCB，还要处理地址空间和子进程执行现场；`exit()` 与 `wait()` 配合完成资源回收，不能在进程仍使用内核栈时直接释放它。COW 拓展则将物理页复制推迟到写入时，同时要求正确维护页表权限和引用计数，内核写用户内存时也需要遵守这一规则。
 
-结合 GDB 中 `getpid()` 的寄存器变化，可以把用户态调用、内核处理和返回用户态的过程与前面实验学习的 Trap 机制联系起来。最终本地官方评分达到 130/130，小组 COW 专项测试也全部通过。
+双重 GDB 调试中，QEMU 完成异常进入后 sp 仍指向用户栈，直到 SAVE_ALL 执行才切换到内核栈。随后在系统调用分发和恢复入口分别观察到了 epc 加 4、a0 写回以及用户栈的恢复。这样可以区分硬件异常机制与内核软件处理各自承担的工作。调试过程中也确认了提前设置断点和检查调试符号的重要性。最终已记录的本地官方评分为 130/130，小组 COW 专项测试全部通过。
