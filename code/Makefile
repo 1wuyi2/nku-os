@@ -1,4 +1,4 @@
-PROJ	:= lab5
+PROJ	:= lab6
 EMPTY	:=
 SPACE	:= $(EMPTY) $(EMPTY)
 SLASH	:= /
@@ -30,10 +30,9 @@ endif
 HOSTCC		:= gcc
 HOSTCFLAGS	:= -Wall -O2
 
-GDB		:= $(shell command -v $(GCCPREFIX)gdb || echo tools/riscv-gdb.sh)
+GDB		:= $(GCCPREFIX)gdb
 
 CC		:= $(GCCPREFIX)gcc
-USER_CC		?= $(CC)
 CFLAGS  := -mcmodel=medany -O2 -std=gnu99 -Wno-unused
 CFLAGS	+= -fno-builtin -Wall -nostdinc $(DEFS)
 CFLAGS	+= -fno-stack-protector -ffunction-sections -fdata-sections
@@ -113,8 +112,8 @@ ULIBDIR		+= user/libs
 UCFLAGS		+= $(addprefix -I,$(UINCLUDE))
 USER_BINS	:=
 
-$(call add_files,$(call listf_cc,$(ULIBDIR)),$(USER_CC),$(CFLAGS) $(UCFLAGS),ulibs)
-$(call add_files,$(call listf_cc,$(USRCDIR)),$(USER_CC),$(CFLAGS) $(UCFLAGS),uprog)
+$(call add_files_cc,$(call listf_cc,$(ULIBDIR)),ulibs,$(UCFLAGS))
+$(call add_files_cc,$(call listf_cc,$(USRCDIR)),uprog,$(UCFLAGS))
 
 UOBJS	:= $(call read_packet,ulibs libs)
 
@@ -232,7 +231,7 @@ debug: $(UCOREIMG) $(SWAPIMG) $(SFSIMG)
 		-s -S
 
 gdb:
-	$(GDB) \
+	riscv64-unknown-elf-gdb \
     -ex 'file bin/kernel' \
     -ex 'set arch riscv:rv64' \
     -ex 'target remote localhost:1234'
@@ -262,7 +261,7 @@ TOUCH_FILES		:= kern/process/proc.c
 
 MAKEOPTS		:= --quiet --no-print-directory
 
-GRADE_TMP	:= /tmp/lab5_grade
+GRADE_TMP	:= /tmp/lab6_grade
 
 grade:
 	$(V)$(MAKE) $(MAKEOPTS) clean

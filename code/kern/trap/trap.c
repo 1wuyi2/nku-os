@@ -15,6 +15,7 @@
 #include <sched.h>
 #include <sync.h>
 #include <sbi.h>
+#include <proc.h>
 
 #define TICK_NUM 100
 
@@ -49,7 +50,6 @@ bool trap_in_kernel(struct trapframe *tf)
 void print_trapframe(struct trapframe *tf)
 {
     cprintf("trapframe at %p\n", tf);
-    // cprintf("trapframe at 0x%x\n", tf);
     print_regs(&tf->gpr);
     cprintf("  status   0x%08x\n", tf->status);
     cprintf("  epc      0x%08x\n", tf->epc);
@@ -95,21 +95,17 @@ void print_regs(struct pushregs *gpr)
 
 extern struct mm_struct *check_mm_struct;
 
-//lab3 请补充你在lab3中的代码
-void interrupt_handler(struct trapframe *tf)
+//lab6 function1-2 YOUR CODE update interrupt_handler
+void
+interrupt_handler(struct trapframe *tf)
 {
     uintptr_t cause = tf->cause & ~((uintptr_t)1 << 63);
-
     switch (cause)
     {
     case IRQ_S_TIMER:
         clock_set_next_event();
         ticks++;
-        /* 让持续运行的用户进程在 trap 返回时参与抢占调度。 */
-        if (current != NULL && current != idleproc)
-        {
-            current->need_resched = 1;
-        }
+        /* Lab6 function1-2 intentionally remains: no scheduler tick here. */
         if (ticks % TICK_NUM == 0)
         {
             print_ticks();
@@ -146,9 +142,12 @@ void interrupt_handler(struct trapframe *tf)
     }
 }
 
-//lab5 function1 YOUR CODE update exception_handler
-// 2412771-谭锦睿
-void exception_handler(struct trapframe *tf)
+void kernel_execve_ret(struct trapframe *tf, uintptr_t kstacktop);
+
+
+//lab5 请补充你在lab5中的代码
+void
+exception_handler(struct trapframe *tf)
 {
     switch (tf->cause)
     {
@@ -156,10 +155,11 @@ void exception_handler(struct trapframe *tf)
         tf->epc += 4;
         syscall();
         return;
-    // Lab5 COW: retry the faulting store after fixing the mapping.
     case CAUSE_STORE_PAGE_FAULT:
         if (current != NULL && cow_resolve(current->mm, tf->tval) == 0)
+        {
             return;
+        }
         if (!(tf->status & SSTATUS_SPP))
         {
             do_exit(-E_FAULT);
@@ -170,7 +170,6 @@ void exception_handler(struct trapframe *tf)
     case CAUSE_FETCH_PAGE_FAULT:
     case CAUSE_LOAD_ACCESS:
     case CAUSE_FETCH_ACCESS:
-        /* 无法修复的用户访存异常必须终止进程，避免重复执行故障指令。 */
         if (!(tf->status & SSTATUS_SPP))
         {
             do_exit(-E_FAULT);
@@ -187,7 +186,6 @@ void exception_handler(struct trapframe *tf)
         print_trapframe(tf);
         return;
     }
-
     uint16_t instruction = *(const volatile uint16_t *)tf->epc;
     tf->epc += (instruction & 0x3) == 0x3 ? 4 : 2;
 }

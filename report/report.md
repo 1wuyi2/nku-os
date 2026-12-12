@@ -1,13 +1,14 @@
+
 # 操作系统实验报告
 
 ## 实验基本信息
 
 | 项目 | 内容 |
-| --- | --- |
-| 实验名称 | Lab5：用户程序 |
+| :--- | :--- |
+| 实验名称 | Lab6：进程调度 |
 | 小组成员 | 2412771-谭锦睿、2413581-黄奕浩、2411302-王乐之 |
-| 完成日期 | 2026-12-02 |
-| 实验分支 | `lab5` |
+| 完成日期 | 待填写 |
+| 实验分支 | `lab6` |
 | 代码目录 | `code/` |
 | 报告目录 | `report/` |
 
@@ -15,73 +16,62 @@
 
 ## 小组分工
 
-### 练习分工
+| 成员 | 功能模块 | 拓展任务 | 测试与报告 |
+| :--- | :--- | :--- | :--- |
+| 2412771-谭锦睿 | 功能模块一：调度器框架准备、代码更新与理解；功能模块二：Round Robin 调度算法 | — | 调度框架分析、RR 算法实现与测试、相关思考题、对应实验报告及代码集成 |
+| 2413581-黄奕浩 | 功能模块三：Stride Scheduling 调度算法 | Challenge 1：FCFS、MLFQ | Stride、FCFS、MLFQ 三种算法的实现、独立测试、性能分析、数学证明及对应实验报告 |
+| 2411302-王乐之 | — | Challenge 1：SJF、SRTF、HRRN；Challenge 2：CFS（选做） | SJF、SRTF、HRRN、CFS 算法的设计、实现、独立测试、性能分析及对应实验报告 |
+| 三人共同完成 | 实验整体逻辑分析、代码整合 | 不同调度算法的综合比较 | 编译运行、官方评分、回归测试及最终报告整理 |
 
-| 成员 | 负责内容 |
-| --- | --- |
-| 2412771-谭锦睿 | 功能模块一：用户态系统调用；功能模块二：创建并加载第一个用户进程。 |
-| 2413581-黄奕浩 | 功能模块三：复制用户进程。 |
-| 2411302-王乐之 | 功能模块四：进程退出、让出与终止相关功能。 |
-| 三人共同完成 | 最终代码整合、编译运行、官方测试以及实验报告整理。 |
-
-### 拓展任务分工
-
-| 成员 | 负责内容 |
-| --- | --- |
-| 2412771-谭锦睿 | 用户程序预加载与普通操作系统程序加载方式分析。 |
-| 2413581-黄奕浩 | Copy on Write / Dirty COW。 |
-| 2411302-王乐之 | 使用 GDB 跟踪用户态系统调用进入与返回过程。 |
+各成员负责所分配任务的完整开发过程，包括知识学习、方案设计、代码实现、测试验证、问题分析及实际使用的 Prompt 记录。
 
 ### 任务完成情况
 
-- [x] 建立 Lab5 分支并导入实验代码
-- [x] 补全 Lab2 / Lab3 / Lab4 前序依赖
-- [x] 修改 `RESTORE_ALL`，支持用户态 / 内核态双向异常返回
-- [x] 功能模块一：用户态系统调用
-- [x] 功能模块二：创建并加载第一个用户进程
-- [x] 功能模块三：复制用户进程
-- [x] 功能模块四：进程退出、让出与终止
-- [x] 用户程序预加载方式分析
-- [x] Copy on Write 实现与 Dirty COW 原理分析、写入隔离验证
-- [x] GDB 系统调用调试（uCore 层面，三张实际截图）
-- [x] 完成实验代码整合
-- [x] 完成编译验证
-- [x] 完成 QEMU 运行验证
-- [x] 完成官方测试（130/130，见 6.3）
-- [x] 整理实验报告
-- [x] 补充 GDB 调试截图
-- [x] 整理实际使用的 Prompt
+#### 基础实验
 
-### 报告分工
+- [ ] Function1：进程控制块调度字段初始化
+- [ ] Function1：时钟中断处理更新
+- [ ] Function1：调度框架理解及相关问题解答
+- [ ] Function2：Round Robin 调度算法实现与测试
+- [ ] Function3：Stride Scheduling 调度算法实现与测试
 
-| 成员 | 报告负责内容 |
-| --- | --- |
-| 2412771-谭锦睿 | 用户态系统调用、第一个用户进程创建与加载、用户程序预加载方式分析 |
-| 2413581-黄奕浩 | 用户进程复制、Copy on Write / Dirty COW |
-| 2411302-王乐之 | 进程退出、让出与终止、GDB 系统调用调试 |
-| 三人共同完成 | 实验整体逻辑、测试记录、实验结果和最终报告整理 |
+#### 拓展实验
 
-实际使用的提示词统一记录于 `report/prompt.md`。实验测试的关键输出、GDB 寄存器数据及结果分析均直接记录在正文中，图片统一存放于 `report/figures/`，阅读报告不需要额外的运行日志或截图生成脚本。
+- [ ] Challenge 1：FCFS 调度算法实现与测试
+- [ ] Challenge 1：SJF 调度算法实现与测试
+- [ ] Challenge 1：SRTF 调度算法实现与测试
+- [ ] Challenge 1：HRRN 调度算法实现与测试
+- [ ] Challenge 1：MLFQ 调度算法实现与测试
+- [ ] Challenge 1：不同调度算法的定量性能比较
+- [ ] Challenge 2：CFS 调度算法实现与测试（选做）
+
+#### 综合验收
+
+- [ ] 完成各功能模块及拓展算法的代码整合
+- [ ] 完成编译与 QEMU 运行验证
+- [ ] 完成前序实验功能兼容性验证
+- [ ] 完成官方评分测试
+- [ ] 整理实验报告、测试结果及实际使用的 Prompt
+
+实际使用的提示词统一记录于 `report/prompt.md`，实验截图及相关图表统一存放于 `report/figures/`。
 
 ---
 
 # 一、实验目的
 
-Lab5 在前面物理内存管理、虚拟内存、Trap 机制以及内核线程管理的基础上进一步加入用户进程，使用户程序能够运行在用户态，并通过系统调用请求内核提供服务。
+Lab6 在前序实验已经实现的物理内存管理、虚拟内存管理、异常中断、内核线程及用户进程管理的基础上，进一步完善进程调度机制，实现调度框架与具体调度算法的分离。
 
-主要目标如下：
+本次实验的主要目标如下：
 
-1. 理解用户态与内核态之间的区别及切换过程；
-2. 理解用户程序通过 `ecall` 发起系统调用的过程；
-3. 理解系统调用号、参数和返回值的传递方式；
-4. 理解系统调用的异常入口和分发机制；
-5. 理解第一个用户进程的创建过程；
-6. 理解 ELF 用户程序加载到用户地址空间的过程；
-7. 理解 `mm_struct`、`vma_struct` 与页表之间的关系；
-8. 理解用户程序第一次从内核态进入用户态的过程；
-9. 理解 `fork()` 创建用户子进程的基本过程；
-10. 理解进程退出、等待、让出 CPU 和终止机制；
-11. 完成 Lab5 要求的四个功能模块，并进行编译、运行和测试验证。
+1. 理解进程调度的基本原理及其在操作系统中的作用；
+2. 理解调度类 `sched_class`、运行队列 `run_queue` 与进程控制块之间的关系；
+3. 掌握进程唤醒、入队、出队、调度选择及上下文切换的完整过程；
+4. 理解时钟中断、时间片与抢占式调度的实现机制；
+5. 实现 Round Robin 调度算法，理解时间片轮转的特点；
+6. 实现 Stride Scheduling 调度算法，理解优先级与 CPU 时间分配之间的关系；
+7. 实现多种基本调度算法，并通过实验比较其调度行为与性能差异；
+8. 理解公平性、响应时间、等待时间及调度开销等性能指标；
+9. 探索 Linux CFS 调度算法的基本思想及其在 uCore 中的实现方式。
 
 ---
 
@@ -90,1166 +80,540 @@ Lab5 在前面物理内存管理、虚拟内存、Trap 机制以及内核线程�
 ## 2.1 系统与开发环境
 
 | 项目 | 环境 |
-| --- | --- |
+| :--- | :--- |
 | 主机环境 | Windows + WSL2 Ubuntu 24.04 |
+| 开发工具 | Visual Studio Code |
 | 目标架构 | RISC-V 64 |
 | 本机 GCC | Ubuntu GCC 13.3.0 |
 | RISC-V 交叉编译工具链 | SiFive GCC-Metal 10.2.0（`riscv64-unknown-elf-gcc`） |
 | 虚拟机 | QEMU |
 | 固件 | OpenSBI |
-| 调试工具 | RISC-V GDB（专项调试 GDB 15.1） |
-| GDB 专项调试环境 | 用户程序 GCC 9；QEMU 4.1.1 |
+| 调试工具 | RISC-V GDB |
 | 版本管理 | Git |
-| 实验分支 | `lab5` |
+| 实验分支 | `lab6` |
 
 ## 2.2 AI 工具
 
-| 成员 | AI 工具 | 用途 |
-| --- | --- | --- |
-| 2412771-谭锦睿 | ChatGPT / Codex | 系统调用、用户进程创建与程序加载的理解、实现和检查辅助 |
-| 2413581-黄奕浩 | ChatGPT / Codex | 用户进程复制及拓展任务实现辅助 |
-| 2411302-王乐之 | ChatGPT / Codex | 进程控制及 GDB 调试辅助 |
+| 成员 | AI 工具 | 主要用途 |
+| :--- | :--- | :--- |
+| 2412771-谭锦睿 | 待填写 | 调度框架理解、RR 算法设计与实现、代码审查及系统集成 |
+| 2413581-黄奕浩 | 待填写 | Stride、FCFS、MLFQ 算法设计、实现及测试辅助 |
+| 2411302-王乐之 | 待填写 | SJF、SRTF、HRRN、CFS 算法设计、实现及测试辅助 |
 
-相关提示词见 `report/prompt.md`。
+相关提示词及实际使用记录见 `report/prompt.md`。
 
 ---
 
 # 三、实验整体逻辑分析
 
-## 3.1 Lab5 主要内容
+## 3.1 Lab6 主要内容
 
-Lab5 主要包含四个功能模块：
-
-```text
-功能模块一：用户态系统调用
-    ↓
-exception_handler()
-syscall()
-sys_exit()
-sys_fork()
-sys_wait()
-sys_exec()
-sys_yield()
-sys_kill()
-sys_getpid()
-sys_putc()
-sys_pgdir()
-
-功能模块二：创建并加载第一个用户进程
-    ↓
-alloc_proc()
-init_main()
-user_main()
-kernel_thread()
-kernel_execve()
-do_execve()
-load_icode()
-do_wait()
-
-功能模块三：复制用户进程
-    ↓
-do_fork()
-copy_mm()
-dup_mmap()
-copy_range()
-
-功能模块四：进程控制
-    ↓
-do_exit()
-do_yield()
-do_kill()
-```
-
-四个功能之间的关系可以概括为：
+本次实验主要包括三个基础功能模块和两个拓展任务。
 
 ```text
-创建并加载用户程序
-        ↓
-进入用户态
-        ↓
-用户程序发起系统调用
-        ↓
-进入内核
-        ↓
-fork 创建新的用户进程
-        ↓
-继续执行和调度
-        ↓
-exit / wait / yield / kill
+Lab6：进程调度
+│
+├── Function1：调度器框架准备、代码更新与理解
+│   ├── alloc_proc() 调度字段初始化
+│   ├── interrupt_handler() 时钟中断处理更新
+│   └── 调度框架理解与分析
+│
+├── Function2：Round Robin
+│   ├── 运行队列管理
+│   ├── 进程选择
+│   └── 时间片管理
+│
+├── Function3：Stride Scheduling
+│   ├── 优先级与 stride 管理
+│   ├── 斜堆运行队列
+│   └── 比例份额调度
+│
+├── Challenge 1：其他基本调度算法
+│   ├── FCFS
+│   ├── SJF
+│   ├── SRTF
+│   ├── HRRN
+│   ├── MLFQ
+│   └── 调度算法性能比较
+│
+└── Challenge 2：CFS（选做）
+    ├── 虚拟运行时间
+    └── 公平调度机制
 ```
 
----
+三个基础功能模块之间的关系，以及拓展算法如何复用统一调度框架，在此处结合实际源码进行分析。
 
 ## 3.2 与前序实验的联系
 
-Lab5 继续使用前面实验已经实现的功能：
+说明 Lab6 如何复用前序实验已经建立的基础机制，包括：
+
+- Lab2：物理内存管理与页表管理；
+- Lab3：Trap 机制、时钟中断与异常处理；
+- Lab4：进程控制块、内核线程与上下文切换；
+- Lab5：用户进程、系统调用、进程生命周期及 COW。
+
+重点分析 Lab5 与 Lab6 在进程调度机制上的区别，以及当前实验为何需要引入独立的调度类和运行队列。
+
+## 3.3 Lab6 调度框架与总体执行流程
+
+结合实际源码分析以下核心数据结构和函数之间的关系：
 
 ```text
-Lab2
-→ 物理内存管理、Page、PTE、页表
+proc_struct
+sched_class
+run_queue
 
-Lab3
-→ Trap、TrapFrame、SAVE_ALL、RESTORE_ALL、sret
-
-Lab4
-→ proc_struct、内核线程、调度、上下文切换
+sched_init()
+wakeup_proc()
+schedule()
+sched_class_enqueue()
+sched_class_dequeue()
+sched_class_pick_next()
+sched_class_proc_tick()
+proc_run()
+switch_to()
 ```
 
-Lab5 starter 中需要补回前序实验已经完成的相关代码。
-
-其中需要特别修改的是 Lab3 中的：
+总体流程：
 
 ```text
-RESTORE_ALL
+调度器初始化
+    ↓
+进程创建或唤醒
+    ↓
+加入运行队列
+    ↓
+调度器选择可运行进程
+    ↓
+进程上下文切换
+    ↓
+进程执行
+    ↓
+时钟中断 / 主动让出 / 阻塞 / 退出
+    ↓
+产生重新调度请求或进入调度函数
+    ↓
+重新选择可运行进程
 ```
 
-Lab3 中该宏只需要支持纯内核态环境，而 Lab5 开始运行用户程序，因此需要扩展为同时支持：
-
-```text
-用户态 Trap
-    ↓
-返回用户态
-
-内核态 Trap
-    ↓
-返回内核态
-```
-
-需要结合：
-
-```text
-sstatus
-SSTATUS_SPP
-sscratch
-sp
-```
-
-判断返回的特权级并正确恢复用户栈或内核栈。
-
-其余前序实验代码主要作为 Lab5 的已有基础使用。
-
----
-
-## 3.3 Lab5 总体执行流程
-
-整体执行过程可以概括为：
-
-```text
-kern_init()
-    ↓
-proc_init()
-    ↓
-创建 idleproc
-    ↓
-创建 initproc
-    ↓
-init_main()
-    ↓
-创建 user_main
-    ↓
-user_main()
-    ↓
-kernel_execve()
-    ↓
-do_execve()
-    ↓
-load_icode()
-    ↓
-建立用户地址空间
-    ↓
-加载用户程序
-    ↓
-构造 TrapFrame
-    ↓
-sret
-    ↓
-进入用户态
-    ↓
-用户程序执行
-    ↓
-ecall
-    ↓
-Trap
-    ↓
-exception_handler()
-    ↓
-syscall()
-    ↓
-具体系统调用
-    ↓
-返回用户态
-```
+结合最终实现补充总体流程图，并说明通用调度框架与具体调度策略之间的关系。
 
 ---
 
 # 四、实验内容与实现
 
-## 4.1 功能模块一：用户态系统调用
+## 4.1 功能模块一：调度器框架准备、代码更新与理解
 
 **负责人：2412771-谭锦睿**
 
 ### 4.1.1 任务要求
 
-本模块建立用户程序请求内核服务的通路，主要修改 `kern/trap/trap.c` 和 `kern/syscall/syscall.c`，并参考 `libs/unistd.h`、`user/libs/syscall.c` 中的系统调用约定。
+本模块负责完善 Lab6 的基础调度机制，为 Round Robin、Stride 及后续拓展调度算法提供统一的运行环境。
 
-需要实现 `exception_handler()`、`syscall()` 以及 exit、fork、wait、exec、yield、kill、getpid、putc、pgdir 对应的九个 `sys_xxx()` 包装函数。
+主要涉及文件：
+
+```text
+kern/process/proc.c
+kern/process/proc.h
+kern/trap/trap.c
+kern/schedule/sched.c
+kern/schedule/sched.h
+kern/init/init.c
+```
 
 ### 4.1.2 主要涉及知识
 
-U/S 特权级、`ecall`、TrapFrame、系统调用分发、寄存器传参、用户地址检查和 `sret`。
+进程控制块、进程状态、运行队列、调度类、时钟中断、抢占式调度及上下文切换。
 
-### 4.1.3 实现过程
+### 4.1.3 进程控制块调度字段初始化
 
-`user/libs/syscall.c` 使用 `a0` 传递系统调用号，使用 `a1` 至 `a5` 传递最多五个参数，并从 `a0` 取回返回值。
-
-`exception_handler()` 遇到 `CAUSE_USER_ECALL` 时，先将 `epc` 增加 4，再调用 `syscall()`。RISC-V 的 `ecall` 为 4 字节指令，因此返回用户态后会从其下一条指令继续执行。非法指令和断点原有的变长指令推进逻辑保持不变。
-
-`syscall()` 从 `current->tf` 取得 TrapFrame，读取 `a0`，并将 `a1` 至 `a5` 保存为参数数组。只有系统调用号在分发表范围内且对应函数指针非空时才调用 `sys_xxx()`；否则返回 `-E_INVAL`。最终结果写回 `tf->gpr.a0`。
-
-各包装函数的实际参数传递为：
-
-- `sys_exit(error_code)` 调用 `do_exit(error_code)`；
-- `sys_fork()` 调用 `do_fork(0, current->tf->gpr.sp, current->tf)`；
-- `sys_wait(pid, code_store)` 检查非空的可写 `code_store` 后调用 `do_wait()`；
-- `sys_exec(name, len, binary, size)` 检查名称和程序数据的可读区间后调用 `do_execve()`；
-- `sys_yield()` 和 `sys_kill(pid)` 分别调用 `do_yield()` 和 `do_kill()`；
-- `sys_getpid()` 返回 `current->pid`；
-- `sys_putc(c)` 调用 `cputchar(c)`；
-- `sys_pgdir()` 调用工程已声明的 `print_pgdir()`。
-
-当前 `user/libs/syscall.c` 尚没有 `SYS_exec` 的用户封装；Function 1 按当前 `do_execve(const char *, size_t, unsigned char *, size_t)` 的真实声明完成了 `a1` 至 `a4` 的内核分发布局。
-
-整体调用链为：
+结合 `alloc_proc()` 的具体实现，分析 Lab6 新增的调度相关字段：
 
 ```text
-用户程序
-    ↓
-user/libs/syscall.c
-    ↓
-准备寄存器
-    ↓
-ecall
-    ↓
-exception_handler()
-    ↓
-识别 CAUSE_USER_ECALL
-    ↓
-syscall()
-    ↓
-读取系统调用号和参数
-    ↓
-调用对应 sys_xxx()
-    ↓
-执行具体内核功能
-    ↓
-写回返回值
+rq
+run_link
+time_slice
+lab6_run_pool
+lab6_stride
+lab6_priority
 ```
 
-### 4.1.4 关键代码
+说明各字段的作用、初始化方式及其与不同调度算法之间的关系，并给出关键代码。
 
-用户态 `ecall` 分支的关键点是单独处理并立即返回，避免再进入非法指令和断点使用的指令长度判定：
+### 4.1.4 时钟中断处理更新
 
-```c
-case CAUSE_USER_ECALL:
-    tf->epc += 4;
-    syscall();
-    return;
-```
+分析 `interrupt_handler()` 中的时钟中断处理过程，以及调度器节拍接口的接入方式。
 
-分发器依次检查范围和函数指针，并把返回值写回 `a0`：
+重点说明：
 
-```c
-if (num < NUM_SYSCALLS && syscalls[num] != NULL) {
-    tf->gpr.a0 = syscalls[num](arg);
-}
-else {
-    tf->gpr.a0 = -E_INVAL;
-}
-```
+- 时钟中断如何驱动调度器更新；
+- `sched_class_proc_tick()` 的作用；
+- `need_resched` 与实际进程切换之间的关系；
+- 抢占式调度的完整触发过程。
 
-### 4.1.5 Prompt
+给出具体实现及关键代码。
 
-相关提示词见 `report/prompt.md`。
+### 4.1.5 调度框架理解与问题解答
+
+按照实验指导书要求，结合实际源码完成以下问题的分析。
+
+#### （1）sched_class 结构体及函数指针分析
+
+#### （2）Lab5 与 Lab6 运行队列的区别
+
+#### （3）sched_init()、wakeup_proc() 和 schedule() 的变化
+
+#### （4）从内核启动到调度器初始化的过程
+
+#### （5）时钟中断驱动进程调度的完整流程
+
+#### （6）不同调度算法的添加与切换机制
 
 ### 4.1.6 测试与验证
 
-整合后，系统调用相关官方用例均通过。GDB 对 `getpid()` 的跟踪验证了调用号传递、内核分发及返回值恢复，详见 4.5.3。
+记录调度字段初始化、时钟节拍接入及调度框架正确性的验证过程。
+
+相关提示词见 `report/prompt.md`。
 
 ---
 
-## 4.2 功能模块二：创建并加载第一个用户进程
+## 4.2 功能模块二：Round Robin 调度算法
 
 **负责人：2412771-谭锦睿**
 
 ### 4.2.1 任务要求
 
-本模块在 Lab4 内核线程的基础上建立第一个用户进程，使其具备独立的用户地址空间并能够进入 U Mode。
+实现基于时间片轮转的 Round Robin 调度算法，并接入 Lab6 通用调度框架。
 
-主要修改 `kern/process/proc.c`，涉及 `alloc_proc()`、`kernel_thread()`、`init_main()`、`user_main()`、`kernel_execve()`、`do_execve()`、`load_icode()` 和 `do_wait()`。
-
-### 4.2.2 `proc_struct` 的扩展
-
-Lab5 中需要进一步利用 `proc_struct` 中和进程关系有关的字段。
-
-重点包括：
+主要实现文件：
 
 ```text
-parent
-→ 父进程
-
-cptr
-→ 子进程
-
-yptr
-→ younger sibling
-
-optr
-→ older sibling
-
-wait_state
-→ 等待状态
+kern/schedule/default_sched.c
 ```
 
-同时继续使用：
+### 4.2.2 算法原理与设计思路
+
+结合就绪队列、时间片和抢占机制，分析 RR 的基本调度过程及运行队列状态变化。
+
+说明进程入队、出队、时间片耗尽、主动让出及重新调度等情况的处理方式。
+
+### 4.2.3 实现过程与关键代码
+
+主要实现：
 
 ```text
-state
-pid
-kstack
-need_resched
-mm
-context
-tf
-pgdir
+RR_init()
+RR_enqueue()
+RR_dequeue()
+RR_pick_next()
+RR_proc_tick()
+default_sched_class
 ```
 
-等已有成员。
+结合具体实现分析各接口的作用、链表操作、时间片更新及相关边界情况。
 
-### 4.2.3 `init_main()`
+### 4.2.4 测试与结果分析
 
-`init_main()` 是用户进程启动过程中的重要内核线程入口。
+设计并记录 RR 调度算法的测试过程，包括：
 
-总体关系：
+- 单进程与多进程调度；
+- 进程入队、出队及轮转顺序；
+- 时间片耗尽与抢占；
+- 进程主动让出、阻塞及退出；
+- 不同时间片大小下的调度行为。
 
-```text
-proc_init()
-    ↓
-kernel_thread()
-    ↓
-init_main()
-```
+给出实际测试程序、运行结果及分析。
 
-实现中，`proc_init()` 通过 `kernel_thread(init_main, NULL, 0)` 创建 PID 1，再通过 `find_proc()` 设置 `initproc` 并命名为 `init`。`init_main()` 继续创建执行 `user_main()` 的内核线程，并用 `do_wait(0, NULL)` 回收子进程。
+### 4.2.5 相关问题与拓展思考
 
-`do_wait()` 依赖 Function 3 中的 `set_links()` 维护父子及兄弟关系，二者配合完成子进程的查找与回收。
-
-### 4.2.4 `user_main()`
-
-`user_main()` 用于从已有内核线程执行流过渡到用户程序加载过程。
-
-主要关系：
-
-```text
-init_main()
-    ↓
-创建 user_main
-    ↓
-user_main()
-    ↓
-kernel_execve()
-```
-
-`user_main()` 使用 starter 提供的用户程序嵌入符号。普通构建时执行 `KERNEL_EXECVE(hello)`；grade 通过 `TEST`、`TESTSTART` 和 `TESTSIZE` 指定程序时，执行 `KERNEL_EXECVE2(TEST, TESTSTART, TESTSIZE)`。
-
-### 4.2.5 `kernel_execve()`
-
-`kernel_execve()` 用于从当前内核执行环境启动用户程序。
-
-它需要连接：
-
-```text
-内核线程执行流
-    ↓
-exec
-    ↓
-用户程序执行流
-```
-
-实现中先调用 `do_execve()`。装载成功后不作普通 C 函数返回，而是调用 `forkrets(current->tf)` 进入现有 `__trapret`。`RESTORE_ALL` 恢复新的用户 TrapFrame，再由 `sret` 首次进入 U Mode。
-
-### 4.2.6 `do_execve()`
-
-`do_execve()` 用于用一个新的用户程序替换当前进程原来的执行内容。
-
-可以概括为：
-
-```text
-当前进程
-    ↓
-处理原地址空间
-    ↓
-加载新的程序
-    ↓
-建立新的执行现场
-```
-
-进程本身仍然存在，但运行的程序被替换。`do_execve()` 先校验并复制进程名。对已有用户地址空间的调用者，先将 ELF 复制到内核缓冲区，避免释放旧页表后访问失效用户指针。
-
-随后切换至 `boot_pgdir`，通过 `mm_count_dec()`、`exit_mmap()`、`put_pgdir()` 和 `mm_destroy()` 释放不再共享的旧地址空间，再调用 `load_icode()`。若旧空间已释放后装载失败，则调用 Function 4 的 `do_exit()`。
-
-### 4.2.7 `load_icode()`
-
-`load_icode()` 是用户程序装载过程中的核心函数。
-
-主要流程包括：
-
-```text
-创建 mm_struct
-    ↓
-建立用户页表
-    ↓
-解析 ELF
-    ↓
-遍历 Program Header
-    ↓
-建立 VMA
-    ↓
-分配物理页
-    ↓
-建立虚拟地址映射
-    ↓
-加载代码段和数据段
-    ↓
-建立用户栈
-    ↓
-设置 TrapFrame
-```
-
-主要涉及：
-
-```text
-elfhdr
-proghdr
-
-mm_struct
-vma_struct
-
-mm_map()
-page_insert()
-pgdir_alloc_page()
-
-USTACKTOP
-USTACKSIZE
-
-PTE_U
-PTE_R
-PTE_W
-PTE_X
-```
-
-实现先检查 ELF 头、Program Header 大小与边界、入口地址，然后遍历 `ELF_PT_LOAD` 段。`ELF_PF_R/W/X` 分别转换为 `VM_READ/WRITE/EXEC` 和 `PTE_R/W/X`，所有用户映射增加 `PTE_U`。
-
-装载从 `ROUNDDOWN(p_va, PGSIZE)` 起逐页分配，每页先清零，再只复制与 `[p_va, p_va+p_filesz)` 相交的部分，因此可处理非页对齐地址、跨页数据和 `p_memsz > p_filesz` 的 BSS。
-
-用户栈 VMA 使用 `[USTACKTOP-USTACKSIZE, USTACKTOP)`，并在栈顶初始分配 4 个可读写用户页。完成后设置 `current->mm/current->pgdir`，更新 `satp` 并刷新 TLB。
-
-### 4.2.8 第一次进入用户态
-
-完成用户程序加载后，需要为用户程序准备正确的 TrapFrame。
-
-最终：
-
-```text
-TrapFrame
-    ↓
-RESTORE_ALL
-    ↓
-sret
-    ↓
-U Mode
-    ↓
-用户程序入口
-```
-
-需要正确设置：
-
-```text
-epc
-sp
-sstatus
-```
-
-等状态。
-
-实际 TrapFrame 整体清零，`epc` 设为 ELF `e_entry`，`sp` 设为 `USTACKTOP`，`sstatus` 清除 `SSTATUS_SPP` 和 `SSTATUS_SIE`、置位 `SSTATUS_SPIE`。这与当前 `RESTORE_ALL` 通过 `SPP` 判断用户返回并设置 `sscratch` 的逻辑一致。
-
-### 4.2.9 `do_wait()`
-
-`do_wait()` 用于父进程等待子进程结束。
-
-基本过程：
-
-```text
-查找目标子进程
-    ↓
-检查是否已经退出
-    ↓
-已退出
-→ 进行回收
-
-尚未退出
-→ 当前进程等待
-→ schedule()
-```
-
-`do_wait()` 先检查非空 `code_store` 是否为可写用户区间。整合后使用 `copy_to_user()` 写回退出码，避免绕过 COW 页的写入保护。`pid != 0` 时只接受属于当前进程的指定子进程；`pid == 0` 时沿 `cptr/optr` 查找任意子进程。
-
-对 `PROC_ZOMBIE` 子进程，先取退出码，在关中断区间用 `unhash_proc()` 和 `remove_links()` 移除进程，再用 `put_kstack()` 和 `kfree()` 回收资源。如果子进程仍在运行，父进程进入 `PROC_SLEEPING/WT_CHILD` 并调用 `schedule()`，醒来后重新检查。
-
-### 4.2.10 主要涉及知识
-
-PCB 初始化、进程树、ELF 装载、VMA 与页表、用户栈、TrapFrame、`exec` 和 `wait`。
-
-### 4.2.11 实现过程
-
-`alloc_proc()` 在 Lab4 基础上初始化 `wait_state`、`cptr`、`optr`、`yptr` 等字段。`kernel_thread()` 构造的 TrapFrame 保持 `SPP=1`，因此内核线程首次运行时仍处于 S Mode。
-
-`proc_init()` 建立 initproc，随后由 `init_main()` 创建执行 `user_main()` 的线程。程序装载后，当前进程获得新的用户地址空间和用户态 TrapFrame，再通过统一的 Trap 返回路径进入 U Mode。这里复用了 Lab4 的进程创建和调度机制，没有为用户进程另设调度框架。
-
-### 4.2.12 关键代码
-
-进入统一 Trap 返回路径：
-
-```c
-int ret = do_execve(name, strlen(name), binary, size);
-if (ret == 0) {
-    forkrets(current->tf);
-}
-```
-
-用户态 TrapFrame 的关键状态：
-
-```c
-tf->gpr.sp = USTACKTOP;
-tf->epc = (uintptr_t)elf->e_entry;
-tf->status = (read_csr(sstatus) | SSTATUS_SPIE) &
-             ~(SSTATUS_SPP | SSTATUS_SIE);
-```
-
-### 4.2.13 Prompt
+结合指导书要求，分析 Lab5 与 Lab6 相关函数实现的区别、RR 算法的优缺点、时间片大小的影响，以及支持优先级和多核调度的可能改进方式。
 
 相关提示词见 `report/prompt.md`。
 
-### 4.2.14 测试与验证
-
-整合后，`hello`、`testbss`、`exit` 等用例均通过，用户程序加载、BSS 初始化、用户态执行及退出回收能够正常配合。最终评分见 6.3。
-
 ---
 
-## 4.3 功能模块三：复制用户进程
+## 4.3 功能模块三：Stride Scheduling 调度算法
 
 **负责人：2413581-黄奕浩**
 
 ### 4.3.1 任务要求
 
-本功能主要完成用户进程复制。
+实现基于优先级的 Stride Scheduling 调度算法，使用斜堆管理可运行进程，并验证不同优先级进程的 CPU 时间分配情况。
 
-主要函数包括：
-
-```text
-do_fork()
-copy_mm()
-dup_mmap()
-copy_range()
-```
-
-主要文件：
+主要实现文件：
 
 ```text
-kern/process/proc.c
-kern/mm/vmm.c
-kern/mm/pmm.c
+kern/schedule/default_sched_stride.c
+kern/schedule/sched.c
 ```
 
-整体关系：
+相关数据结构及测试程序：
 
 ```text
-fork()
-    ↓
-do_fork()
-    ↓
-copy_mm()
-    ↓
-dup_mmap()
-    ↓
-copy_range()
-    ↓
-建立新的用户子进程
+libs/skew_heap.h
+kern/process/proc.h
+user/priority.c
 ```
 
-### 4.3.2 主要涉及知识
+### 4.3.2 算法原理与数据结构
 
-`fork()`、父子进程关系、地址空间复制、TrapFrame、页表权限、引用计数和 COW。
+分析 Stride 调度算法的基本思想，包括：
 
-### 4.3.3 实现过程
+- Priority、Pass 与累计 stride 的关系；
+- 最小 stride 进程选择机制；
+- 进程优先级与 CPU 时间分配；
+- 斜堆的组织方式与作用；
+- stride 整数溢出的处理。
 
-`do_fork()` 先检查进程数量和参数，再依次申请 PCB、分配内核栈、调用 `copy_mm()` 准备地址空间，并由 `copy_thread()` 在子进程内核栈顶复制 TrapFrame。准备成功后，函数在关闭中断的临界区内分配 PID、加入哈希表，并调用 `set_links()` 同时维护全局进程链表和父子、兄弟关系，最后将子进程唤醒。父进程得到子 PID，子进程 TrapFrame 中的 a0 被置为 0，符合 fork 的两种返回语义。
+结合具体示例展示不同优先级进程的 stride 变化及调度顺序。
 
-`copy_mm()` 将三种情况分开处理：内核线程没有用户 mm，直接保持为空；`CLONE_VM` 共享父进程 mm 并增加引用计数；普通用户进程创建新的 mm 和根页表，在锁定父 mm 后调用 `dup_mmap()`。复制失败时依次撤销已建立的映射、页表和 mm，避免产生半初始化的子进程。
+### 4.3.3 实现过程与关键代码
 
-`dup_mmap()` 按父进程 VMA 链表的顺序复制起止地址和访问权限，再对每个区间调用 `copy_range()`。默认 fork 使用 COW：父子进程最初共享物理页；原本可写的页清除 `PTE_W` 并设置软件位 `PTE_COW`，真正只读页面保持只读且不设置 COW。`copy_range()` 同时保留 `share == false` 的深复制路径，用于验证逐页分配、内容复制和页表空洞跳过逻辑。
-
-发生 Store Page Fault 时，异常处理调用 `cow_resolve()`。若 COW 页仍有多个引用，就分配新页、复制内容并替换当前进程映射；若只剩当前进程引用，则直接清除 COW 位、恢复写权限。两条路径都会刷新对应 TLB。内核的 `copy_to_user()` 也逐页检查页表并主动分离 COW，避免内核虚拟地址直接写物理页而绕过只读 PTE。
-
-### 4.3.4 关键代码
-
-```c
-if (clone_flags & CLONE_VM) {
-    mm = oldmm;
-} else {
-    mm = mm_create();
-    setup_pgdir(mm);
-    lock_mm(oldmm);
-    ret = dup_mmap(mm, oldmm);
-    unlock_mm(oldmm);
-}
-mm_count_inc(mm);
-proc->mm = mm;
-proc->pgdir = PADDR(mm->pgdir);
-```
-
-```c
-if (perm & PTE_W)
-    perm = (perm & ~PTE_W) | PTE_COW;
-page_insert(to, page, start, perm);
-*src = pte_create(page2ppn(page), perm);
-tlb_invalidate(from, start);
-```
-
-```c
-if (page_ref(page) == 1) {
-    *ptep = pte_create(page2ppn(page), perm);
-    tlb_invalidate(mm->pgdir, va);
-} else {
-    struct Page *copy = alloc_page();
-    memcpy(page2kva(copy), page2kva(page), PGSIZE);
-    page_insert(mm->pgdir, copy, va, perm);
-}
-```
-
-### 4.3.5 调用关系
+主要实现：
 
 ```text
-用户 fork()
-    ↓
-系统调用 sys_fork()
-    ↓
-do_fork()
-    ├─ alloc_proc() / setup_kstack()
-    ├─ copy_mm()
-    │    ├─ CLONE_VM：共享 mm
-    │    └─ 普通 fork：mm_create() → setup_pgdir()
-    │                         ↓
-    │                    dup_mmap()
-    │                         ↓
-    │                    copy_range()
-    │                         ↓
-    │                    建立 COW 映射
-    ├─ copy_thread()
-    └─ hash_proc() / set_links() / wakeup_proc()
-
-用户写 COW 页
-    ↓
-Store Page Fault
-    ↓
-exception_handler()
-    ↓
-cow_resolve()
-    ↓
-复制共享页或恢复独占页写权限
-    ↓
-返回原指令重新执行
+proc_stride_comp_f()
+stride_init()
+stride_enqueue()
+stride_dequeue()
+stride_pick_next()
+stride_proc_tick()
+stride_sched_class
 ```
 
-### 4.3.6 Prompt
+结合具体代码分析斜堆操作、进程选择、stride 更新、时间片处理及调度算法切换过程。
+
+### 4.3.4 算法数学分析
+
+分析并证明在持续竞争 CPU 等相应条件下，Stride 调度能够使进程长期获得的 CPU 时间份额近似与其优先级成正比。
+
+结合理论推导与具体数值示例说明算法的比例份额调度特性。
+
+### 4.3.5 测试与结果分析
+
+设计并记录 Stride 调度算法的测试过程，包括：
+
+- 基本入队、出队与进程选择；
+- 不同优先级进程的调度顺序；
+- stride 更新及整数溢出处理；
+- `priority.c` 优先级测试；
+- 理论 CPU 分配比例与实际运行结果比较。
+
+给出实际测试程序、运行结果及分析。
+
+### 4.3.6 相关问题与拓展思考
+
+分析 Stride 算法的优缺点、适用场景及其与 RR 调度算法的区别，并完成指导书中的相关问题。
 
 相关提示词见 `report/prompt.md`。
 
-### 4.3.7 测试与验证
-
-小组集成阶段在 `code/` 目录执行专项测试：
-
-```bash
-python3 tools/test_function3.py
-```
-
-测试在独立工程副本中编译并运行 QEMU。主要输出如下：
-
-```text
-[Lab5 F3] eager copy and unmapped hole PASS
-[COW demo] After fork: same page, refs=2, parent W=0 COW=1, child W=0 COW=1
-[COW demo] After child write: separate pages, parent=0x21, child=0x31
-[COW demo] Parent writes next: same frame, refs=1, W=1 COW=0
-[COW demo] Read-only write rejected: page still holds 0x42
-[COW demo] Cross-page write with unmapped second page leaves first byte unchanged PASS
-[Lab5 F3] fork tree/trapframe, COW split/exclusive/OOM/read-only PASS
-[Lab5 F3] CLONE_VM, multiple forks and safe kernel writes PASS
-[COW demo] Cross-page COW allocation failure preserves data; retry succeeds PASS
-[Lab5 F3] allocation rollback and process limit PASS
-[Lab5 F3] page-table cleanup and baseline free-page count PASS
-[Lab5 F3] real U-mode store fault/retry and parent isolation PASS
-[Lab5 F3] real user fork syscall and both return values PASS
-[Lab5 F3] do_wait status write preserves COW isolation PASS
-[Lab5 F3] ALL TESTS PASS
-```
-
-测试覆盖了深复制、未映射页、进程树、fork 返回值、共享地址空间、COW 分离、内存不足时的回滚和页表回收。真实用户态写缺页测试还验证了处理完成后可以重新执行原指令。
-
-缺页处理通过 `tf->tval` 获取发生故障的虚拟地址。模块整合后，`do_wait()` 使用 `copy_to_user()` 写回退出码，保证内核写入也遵守 COW 隔离规则；写回失败时不提前回收子进程。专项输出中的 `do_wait status write preserves COW isolation PASS` 对应这一检查。
-
-此外，小组通过 `make build-forktree` 构建进程树测试镜像并运行，得到以下部分输出：
-
-```text
-kernel_execve: pid = 2, name = "forktree".
-0002: I am ''
-0004: I am '1'
-0003: I am '0'
-0008: I am '01'
-0007: I am '00'
-0006: I am '11'
-0005: I am '10'
-0010: I am '101'
-...
-0012: I am '1011'
-0011: I am '1010'
-all user-mode processes have quit.
-init check memory pass.
-```
-
-完整输出包含从空字符串到长度为 4 的二进制路径，共 31 个用户进程标识。所有用户进程结束后，init 的内存检查通过，说明该测试中的多层子进程创建和回收能够正常完成。
-
 ---
 
-## 4.4 功能模块四：进程退出、让出与终止
+## 4.4 Challenge 1：其他基本调度算法
 
-**负责人：2411302-王乐之**
+在现有 `sched_class` 调度框架基础上，进一步实现 FCFS、SJF、SRTF、HRRN 和 MLFQ 五种调度算法。
 
-### 4.4.1 任务要求
+各算法均需完成独立实现与实际测试，并在统一实验条件下进行横向性能比较。
 
-本功能主要实现：
+### 4.4.1 拓展算法整体设计
 
-```text
-do_exit()
-do_yield()
-do_kill()
-```
+说明拓展调度算法的总体组织方式、公共数据结构、调度接口、算法切换机制及测试方案。
 
-主要文件：
+结合实际开发结果说明新增 PCB 字段、运行队列结构和其他公共接口的设计，并分析其对原有 RR、Stride 调度算法的影响。
 
-```text
-kern/process/proc.c
-```
-
-分别用于：
-
-```text
-do_exit()
-→ 当前进程退出
-
-do_yield()
-→ 当前进程主动让出 CPU
-
-do_kill()
-→ 请求终止指定进程
-```
-
-### 4.4.2 主要涉及知识
-
-进程退出、僵尸进程、资源回收、孤儿进程接管、`need_resched` 和调度。
-
-### 4.4.3 实现过程
-
-在 `proc.c` 的 Function 4 位置实现三个入口。`do_exit()` 在当前进程仍持有用户页表时，先切换到 `boot_pgdir_pa` 并刷新 TLB，然后清空 `current->mm`，并将 `current->pgdir` 恢复为内核启动页表物理地址。仅在 `mm_count_dec()` 降到零时执行 `exit_mmap()`、`put_pgdir()`、`mm_destroy()`，从而沿用已有 COW 和 `CLONE_VM` 的引用计数回收规则。进程转为 `PROC_ZOMBIE`，保存退出码并唤醒等待子进程的父进程；把每个子进程从原链表摘下，接到 `initproc->cptr` 链头，同时更新 `parent`、`optr`、`yptr`。已退出的孤儿会唤醒等待中的 init。最后调用 `schedule()`；PCB、内核栈和哈希链表均留给现有 `do_wait()` 回收。
-
-`do_yield()` 只设置 `current->need_resched`；系统调用返回用户态时，`trap()` 检查该标记并调用 `schedule()`。`do_kill(pid)` 在关中断区查找 PID，拒绝无效 PID、僵尸、重复请求和 idle/init 系统进程；对有效目标设置 `PF_EXITING`，若其在可中断等待中则唤醒。目标下次从用户态 trap 返回时由现有路径执行 `do_exit(-E_KILLED)`。
-
-### 4.4.4 关键代码
-
-```c
-write_csr(satp, ((uintptr_t)8 << 60) | (boot_pgdir_pa >> RISCV_PGSHIFT));
-flush_tlb();
-current->mm = NULL;
-if (mm_count_dec(mm) == 0) {
-    exit_mmap(mm);
-    put_pgdir(mm);
-    mm_destroy(mm);
-}
-current->state = PROC_ZOMBIE;
-current->exit_code = error_code;
-```
-
-父子链表迁移和唤醒在关中断区进行；`do_kill()` 同样在该区完成状态检查和标记设置，避免检查后目标状态变化。
-
-### 4.4.5 调用关系
-
-`SYS_exit → sys_exit → do_exit → schedule`；`SYS_wait → do_wait → remove_links/put_kstack/kfree`；`SYS_yield → do_yield → trap 返回路径 → schedule`；`SYS_kill → do_kill → wakeup_proc → trap 返回路径 → do_exit`。时钟中断也设置 `need_resched`，使一直占用 CPU 的用户进程能被抢占。
-
-### 4.4.6 Prompt
-
-相关提示词见 `report/prompt.md`。
-
-### 4.4.7 测试与验证
-
-最终官方测试中的 `exit`、`yield`、`spin` 和 `forktest` 均通过。小组集成阶段还通过 `make build-waitkill` 构建测试镜像，在 QEMU 中运行，关键输出为：
-
-```text
-kernel_execve: pid = 2, name = "waitkill".
-wait child 1.
-child 2.
-child 1.
-kill parent ok.
-kill child1 ok.
-all user-mode processes have quit.
-init check memory pass.
-```
-
-`kill parent ok.` 和 `kill child1 ok.` 表明该用例中的父进程和子进程终止操作成功。随后所有用户进程退出，init 内存检查通过。进程终止、孤儿接管和等待回收之间的配合得到进一步验证。
-
----
-
-## 4.5 拓展任务
-
-### 4.5.1 用户程序预加载与普通操作系统程序加载方式分析
-
-**负责人：2412771-谭锦睿**
-
-在 Lab5 中，用户程序并不是系统启动后再从磁盘读取的。结合 Makefile 和 `user_main()` 可以看出，用户程序先被编译成独立 ELF 文件，再在链接内核时作为二进制数据嵌入内核镜像。`KERNEL_EXECVE(hello)` 利用嵌入符号取得程序数据的地址和大小，并交给 `kernel_execve()`。
-
-这里需要区分两个阶段：
-
-```text
-构建阶段：用户 ELF → 嵌入内核镜像
-运行阶段：kernel_execve() → do_execve() → load_icode()
-```
-
-前者只是把 ELF 文件内容提前保存在内核中，并没有为用户进程建立地址空间。后者才根据 ELF 的 Program Header 建立 VMA、分配物理页、加载代码和数据、清零 BSS，并建立用户栈及 TrapFrame。最后通过 `sret` 进入用户态。
-
-普通操作系统一般在执行 `exec` 时通过文件系统查找可执行文件，读取 ELF 头并建立相应映射，部分页面还可以在访问时按需装入。与 Lab5 相比，主要区别是程序映像的来源，而不是是否需要建立用户地址空间。
-
-Lab5 尚未实现完整文件系统，因此采用预先嵌入程序的方式，可以减少磁盘和文件系统相关依赖，将重点放在 ELF 装载、进程管理、用户态切换和系统调用上。其不足是运行的程序受构建时嵌入内容限制，不如文件系统加载方式灵活。
-
-### 4.5.2 Copy on Write / Dirty COW
+### 4.4.2 FCFS（先来先服务）
 
 **负责人：2413581-黄奕浩**
 
-#### 实现思路
+#### （1）算法原理与设计思路
 
-COW 将 fork 时的“立即复制所有物理页”改为“先共享、写入时再复制”。本实现使用 RISC-V PTE 的软件保留位 `PTE_COW` 标记原本可写的私有页。父子 PTE 都清除 `PTE_W`，因此任一进程第一次写入都会触发 Store Page Fault。异常处理确认 VMA 允许写且 PTE 确实带有 COW 标记后才允许分离，普通只读页不会被升级为可写页。
+分析到达顺序、非抢占式调度及护航效应。
 
-#### 页面状态变化
+#### （2）实现过程与关键代码
 
-```text
-fork 前：父页 [W=1, COW=0, ref=1]
-    ↓ fork
-fork 后：父页、子页 [W=0, COW=1, ref=2]
-    ↓ 子进程写入
-子页：新物理页 [W=1, COW=0, ref=1]
-父页：原物理页 [W=0, COW=1, ref=1]
-    ↓ 父进程首次写入
-父页：原物理页原地恢复 [W=1, COW=0, ref=1]
-```
+说明运行队列管理、进程选择及重新调度条件。
 
-#### Dirty COW 分析与验证
+#### （3）测试与结果分析
 
-Dirty COW（CVE-2016-5195）是 Linux 私有只读内存映射的写时复制处理中的竞态条件漏洞。这个案例说明，内核写入路径也必须遵守用户映射的权限和私有性。uCore 的回归检查从合法的共享 COW 映射出发，调用 `copy_to_user()` 写入子进程，再断言父进程与另一子进程的页面保持原值。同时验证真正只读、未映射和越界地址都会被拒绝。Linux 漏洞背景参见 [Dirty COW 项目说明](https://dirtycow.ninja/)。
+验证进程到达顺序、实际执行顺序及长短作业混合场景下的调度性能。
 
-内核写用户内存时逐页检查 VMA 与 PTE，并在写入前分离 COW。分离过程在单核实验环境的关中断临界区内完成，包括检查引用计数、复制页面和替换 PTE。只读 VMA 与 COW 页使用不同标记，真正只读的页面保留原权限。
+---
 
-跨页写入分为准备和写入两步。`copy_to_user()` 先检查所有目标页、完成 COW 分离，再统一复制数据。若第二页缺失或分配失败，前面的页可能已完成 COW 分离，但目标字节均保留原值。QEMU 新增回归用例分别验证了第二页未映射、第二次 COW 分配失败，以及取消故障注入后重试成功。该回归验证的是 uCore 的跨页写入和父子页隔离，Linux Dirty COW 的竞态在本节作原理分析。
-
-#### 修改文件与测试
-
-用独立状态模型对照写入许可的判断。第一次检查时，版本 1 的映射为私有可写。提交时，模型给出版本 2 的映射，状态已变为共享只读。
-
-| 判断方式 | 模型结果 |
-| --- | --- |
-| 只采用版本 1 的许可 | 错误地判定为允许写入 |
-| 按提交时的版本和权限重新判断 | 拒绝写入，数据保持原值 |
-
-![COW 写入许可失效的状态模型演示](figures/huangyihao-cow-state-model.png)
-
-模型用于说明旧许可为何不能用于已经变化的状态，并非 Linux 漏洞的实际复现。
-
-主要修改 `kern/mm/mmu.h`、`kern/mm/pmm.c`、`kern/mm/vmm.[ch]`、`kern/process/proc.c` 和 `kern/trap/trap.c`。专项测试验证了 COW 共享与分离、分配失败回滚、只读保护、内核写入路径、真实 U 态 Store Page Fault、原指令重试和父子数据隔离，全部通过；测试输出见 4.3.7。
-
-![Lab5 本地 QEMU 的 COW 状态转换与专项测试结果](figures/huangyihao-lab5-cow-test.png)
-
-专项测试输出显示，fork 后父子共享同一物理页，引用计数为 2，两条映射均为 `W=0, COW=1`。子进程分离后写入 `0x31`，父进程仍读到 `0x21`。父进程之后写入时复用原物理页，恢复为 `W=1, COW=0`。真正只读的页拒绝写入，仍保留 `0x42`。随后通过了真实 U 态写缺页重试和 `do_wait()` 写回隔离检查，终端显示 `ALL TESTS PASS`。这些输出记录的是本地 uCore 的 COW 状态转换与写入保护验证。
-
-### 4.5.3 GDB 调试系统调用及返回
+### 4.4.3 SJF（短作业优先）
 
 **负责人：2411302-王乐之**
 
-本部分以 `hello` 程序中的 `getpid()` 为例，跟踪用户态执行 `ecall`、内核保存现场、系统调用分发和 `sret` 返回用户态的完整执行路径。以下观察以本组最新三张实际 GDB 截图为依据。专项调试采用 GCC 9 编译用户程序、QEMU 4.1.1 和 GDB 15.1；与最终官方测试使用的 GCC 10.2.0 环境有所区别。重新编译后应以实际反汇编和寄存器值为准，而不能直接套用本节地址。
+#### （1）算法原理与设计思路
 
-#### （1）调试准备与断点设计
+分析预计运行时间、短作业优先策略及非抢占式调度特点。
 
-在 `code/` 目录中分别开启两个终端：
+#### （2）实现过程与关键代码
 
-```bash
-# 终端一：启动暂停等待调试的 QEMU
-make debug
-```
+说明预计运行时间的获取方式、运行队列组织及最短作业选择机制。
 
-```bash
-# 终端二：连接 QEMU 的 GDB 远程调试接口
-make gdb
-```
+#### （3）测试与结果分析
 
-若使用本地安装的其他 QEMU 版本，可通过 `make QEMU=/实际路径/qemu-system-riscv64 debug` 指定。`make gdb` 默认加载内核符号，因此可以直接通过 `__alltraps`、`exception_handler`、`sys_getpid` 等内核符号设置断点；用户 ELF 的符号需要单独加载，或者通过其反汇编确定 `ecall` 地址后直接设置地址断点。
+验证长短作业混合场景下的执行顺序、平均等待时间及长作业等待问题。
 
-例如，重新调试时可用以下命令确认用户程序中的 `ecall` 位置（该命令为复查方法，不是截图中的执行记录）：
+---
 
-```bash
-riscv64-unknown-elf-objdump -d obj/__user_hello.out | grep -B 8 -A 5 ecall
-```
+### 4.4.4 SRTF（最短剩余时间优先）
 
-本次记录所使用的关键观察点如下：
+**负责人：2411302-王乐之**
 
-| 观察点 | 调试目的 |
-| --- | --- |
-| `0x80200000` | 内核物理入口，确认启动进度 |
-| `0x8000a2` | 用户态 `ecall`，检查调用号与用户栈 |
-| `__alltraps` | Trap 入口，观察硬件保存的 CSR |
-| `exception_handler` | 检查完成 `SAVE_ALL` 后的内核栈与 TrapFrame |
-| `sys_getpid` | 确认实际系统调用及返回值 |
-| `__trapret` | 检查恢复前的 TrapFrame |
-| `0x8000a6` | 用户返回地址，检查恢复后的 PC、SP 和 a0 |
+#### （1）算法原理与设计思路
 
-用户程序共用系统调用封装，可在 `ecall` 处使用 `$a0 == 18` 作为条件，筛选 `SYS_getpid`。常用观察命令为 `x/i $pc`、`info registers pc sp a0 a1 a2 a3 a4 a5`、`info registers scause sepc sstatus sscratch`，以及在异常处理函数中执行 `p/x *tf`。在 `__trapret` 入口处，可以使用 `p/x *(struct trapframe *)$sp` 检查待恢复的现场。这些命令可直接在 GDB 中输入，无须依赖额外的调试脚本。
+分析剩余运行时间、抢占条件及其与 SJF 的区别。
 
-#### （2）用户态执行 ecall
+#### （2）实现过程与关键代码
 
-![getpid 系统调用的用户态 ecall 断点](figures/wanglezhi-getpid-ecall.png)
+说明剩余时间更新、短作业到达及重新调度请求的处理机制。
 
-*图 4.5.3-1：用户程序在 `ecall` 执行前的寄存器状态。*
+#### （3）测试与结果分析
 
-截图中关键数据整理如下：
+通过进程陆续到达等场景验证抢占行为，并分析响应时间、等待时间及调度开销。
 
-```text
-=> 0x8000a2: ecall
-pc  0x8000a2
-sp  0x7fffff50
-a0  0x12 (18)
-a1  0xa
-a2  0x800638
-a3  0x7fffffa8
-a4  0x0
-a5  0xf
-```
+---
 
-`a0=18` 对应 `SYS_getpid`，`sp=0x7fffff50` 位于用户栈。虽然 `a1` 至 `a5` 中存在数据，但 `getpid()` 不需要参数，内核包装函数不使用这些参数槽。此时 CPU 尚未执行 `ecall`，用户程序还处于系统调用请求发出的阶段。
+### 4.4.5 HRRN（高响应比优先）
 
-#### （3）进入内核并保存现场
+**负责人：2411302-王乐之**
 
-![Trap 入口与 SAVE_ALL 后的 TrapFrame](figures/wanglezhi-getpid-trap.png)
+#### （1）算法原理与设计思路
 
-*图 4.5.3-2：`__alltraps` 与 `exception_handler` 处的实际调试结果。*
+分析等待时间、预计服务时间及响应比之间的关系。
 
-截图中的 `__alltraps` 断点位于 `kern/trap/trapentry.S:119`，`exception_handler` 断点位于 `kern/trap/trap.c:153`。两处关键寄存器及现场数据如下：
+#### （2）实现过程与关键代码
 
-| 观察项目 | `__alltraps`，SAVE_ALL 前 | `exception_handler`，SAVE_ALL 后 |
-| --- | --- | --- |
-| `scause` | `0x8` | `0x8` |
-| `sepc` | `0x8000a2` | `0x8000a2` |
-| `sstatus` | `0x8000000000046020` | `0x8000000000046020` |
-| `sscratch` | `0xffffffffc04a2000` | `0x0` |
-| 当前 CPU `sp` | `0x7fffff50` | `0xffffffffc04a1ec0` |
-| 当前 CPU `a0` | `0x12` | `0xffffffffc04a1ee0` |
-| TrapFrame 地址 | 尚未构造 | `0xffffffffc04a1ee0` |
+说明等待时间统计、响应比计算及最高响应比进程的选择方式。
 
-`scause=8` 表示 U Mode 环境调用，`sepc` 保存触发 Trap 的 `ecall` 地址。进入 Trap 时，硬件根据异常入口设置改变执行位置及特权级，但不会自动完成用户栈到内核栈的切换，因此在 `SAVE_ALL` 前仍可看到用户栈指针，而 `sscratch` 保存当前进程的内核栈顶。
+#### （3）测试与结果分析
 
-`SAVE_ALL` 使用 `sscratch` 辅助切换到内核栈，保存用户寄存器及相关 CSR，并将 `sscratch` 清零。RV64 下 TrapFrame 有 36 个 8 字节槽位，共 288 字节（`0x120`）。截图中的地址恰好满足：
+验证等待时间增长对进程选择的影响，并分析其对长作业饥饿问题的改善效果。
 
-```text
-内核栈顶     0xffffffffc04a2000
-减去 0x120   0xffffffffc04a1ee0
-TrapFrame    0xffffffffc04a1ee0
-```
+---
 
-进入 C 异常处理函数后，实际 `sp=0xffffffffc04a1ec0`，比 TrapFrame 起始地址低 32 字节，这是进入函数后使用内核栈空间的结果。实际 `a0` 已变成 TrapFrame 指针，但截图打印的结构体仍保留原用户现场：
+### 4.4.6 MLFQ（多级反馈队列）
 
-```text
-tf->gpr.sp = 2147483472 (0x7fffff50)
-tf->gpr.a0 = 18
-tf->epc    = 8388770 (0x8000a2)
-tf->cause  = 8
-tf->tval   = 0
-```
+**负责人：2413581-黄奕浩**
 
-因此系统调用分发必须读取 `tf->gpr.a0` 而不是 C 函数执行时的硬件 `a0`。同时，`sstatus` 中 SPP=0、SPIE=1、SIE=0，与来自用户态的 Trap 现场一致。
+#### （1）算法原理与设计思路
 
-截图二开头的用户地址断点为 `0x8000a0`，这是到达实际 `ecall` 前的观察位置；该图中的 `sepc` 和 TrapFrame 的 `epc` 都明确为 `0x8000a2`，故本节以实际触发异常的指令地址为准。
+分析多级运行队列、动态优先级、时间片分配及反馈机制。
 
-#### （4）系统调用分发、返回值写回与 sret
+#### （2）实现过程与关键代码
 
-![sys_getpid 返回及用户现场恢复](figures/wanglezhi-getpid-return.png)
+说明多级队列管理、进程优先级升降、时间片管理、高优先级抢占及防止饥饿的机制。
 
-*图 4.5.3-3：`sys_getpid` 返回、`__trapret` 以及用户程序恢复执行。*
+#### （3）测试与结果分析
 
-在 `exception_handler()` 中，`CAUSE_USER_ECALL` 分支将 `tf->epc` 增加 4，随后调用 `syscall()`。分发器读取保存的调用号 18，调用 `sys_getpid()`，并将返回值写入 TrapFrame 的 `gpr.a0`。截图中 GDB 的 `finish` 输出为：
+通过 CPU 密集型进程、交互型进程及混合负载测试，验证队列迁移、动态优先级调整及调度性能。
+
+---
+
+### 4.4.7 不同调度算法的综合性能比较
+
+**负责人：三人共同完成**
+
+#### （1）统一测试方案
+
+设计具有可比性的测试场景，包括：
+
+- 长短作业混合；
+- 进程同时到达与陆续到达；
+- 多个 CPU 密集型进程竞争；
+- 不同优先级进程竞争；
+- 交互型与 CPU 密集型进程混合；
+- 长作业饥饿及公平性测试。
+
+各算法根据统一测试条件完成对比实验，并结合自身特点进行专项测试。
+
+#### （2）性能评价指标
+
+根据实际测试能力选择以下指标进行统计：
+
+- 平均等待时间；
+- 平均周转时间；
+- 平均响应时间；
+- CPU 时间分配比例；
+- 上下文切换次数；
+- 公平性与饥饿现象。
+
+说明各指标的含义、计算方式及数据获取方法。
+
+#### （3）实验结果与定量分析
+
+使用实际测试数据整理不同算法的运行结果，通过表格或图表展示各算法在不同负载下的性能差异。
+
+对比范围包括：
 
 ```text
-Value returned is $2 = 2
+FCFS
+SJF
+SRTF
+HRRN
+RR
+Stride
+MLFQ
 ```
 
-在 `__trapret` 入口（`kern/trap/trapentry.S:128`），`RESTORE_ALL` 尚未执行，实际 CSR 与内存中的待恢复现场存在以下差异：
+#### （4）算法优缺点及适用场景
 
-| 观察项目 | 实测值 |
-| --- | --- |
-| 硬件 `sepc` | `0x8000a2` |
-| `tf->epc` | `8388774`（`0x8000a6`） |
-| `tf->gpr.a0` | `2` |
-| `tf->gpr.sp` | `0x7fffff50` |
-| 当前 CPU `sp` | `0xffffffffc04a1ee0` |
-| `sscratch` | `0x0` |
+结合算法原理与实际测试结果，分析各算法的性能特点、实现成本、调度开销及适用场景。
 
-这说明内核已经更新了内存中的 TrapFrame，但还没有将新的返回地址写入硬件 `sepc`。`RESTORE_ALL` 随后恢复 `sstatus`、`sepc` 和通用寄存器，并根据 SPP=0 将内核栈顶重新写入 `sscratch`，为下一次用户态 Trap 做准备。执行 `sret` 后，CPU 回到 U Mode，并从 `ecall` 的下一条指令继续执行。
+相关提示词见 `report/prompt.md`。
 
-截图中返回后的实际寄存器为：
+---
 
-```text
-pc  0x8000a6
-sp  0x7fffff50
-a0  0x2 (2)
-```
+## 4.5 Challenge 2：CFS 调度算法（选做）
 
-PC 前进 4 字节，原用户栈指针得到恢复，`a0` 由系统调用号 18 变成返回值 2。由此可以确认系统调用返回地址、栈切换和返回值传递均符合本实验设计。
+**负责人：2411302-王乐之**
 
-#### （5）调试结论与范围
+### 4.5.1 算法原理
 
-```text
-用户态 getpid()：a0=18，ecall
-    → scause=8，sepc=0x8000a2
-    → __alltraps / SAVE_ALL：切换内核栈并保存 TrapFrame
-    → exception_handler：tf->epc += 4
-    → syscall / sys_getpid：tf->gpr.a0 = 2
-    → __trapret / RESTORE_ALL
-    → sret：恢复用户 PC=0x8000a6、SP=0x7fffff50、a0=2
-```
+分析经典 Linux CFS 的设计思想，包括公平调度、虚拟运行时间、进程权重及最小虚拟运行时间选择机制。
 
-三张实际截图与上述数据共同记录了 uCore 层面的系统调用进入和返回过程。指导书还提出通过第二个 GDB 附加到 QEMU 进程、跟踪 QEMU 内部对 `ecall` 和 `sret` 的模拟实现；现有截图未展示该层面的断点和源码跟踪，因此本节不将其表述为已完成的实测结果。
+### 4.5.2 设计思路与实现过程
+
+结合 uCore 的现有调度框架，说明简化 CFS 调度器的设计方案、运行队列组织、虚拟运行时间更新及抢占机制。
+
+给出实际实现的关键代码，并说明与经典 Linux CFS 实现之间的区别。
+
+### 4.5.3 测试与结果分析
+
+设计不同优先级、不同运行行为及多个进程竞争 CPU 的测试场景，验证实际实现的公平调度效果。
+
+若未完成全部功能，应说明实际实现范围及存在的问题。
+
+### 4.5.4 CFS 与 Stride 的比较
+
+结合两种算法的实现与测试结果，分析其公平调度思想、权重管理、进程选择方式及实现差异。
+
+相关提示词见 `report/prompt.md`。
 
 ---
 
 # 五、关键知识理解
 
-## 5.1 用户态与内核态
+本章从操作系统整体机制出发，总结实验中体现的关键知识及其相互关系，不再重复第四章中的具体算法实现过程。
 
-Lab4 创建的内核线程可以直接调用内核函数，而 Lab5 中的用户程序不能这样做。RISC-V 的 U Mode 与 S Mode 提供了不同的执行权限，页表中的 `PTE_U` 等标志则限制用户程序能够访问的内存。两者共同构成用户程序与内核之间的隔离：即使用户知道某个内核函数地址，也不能因此获得执行该函数所需的权限。
+## 5.1 调度机制与调度策略的分离
 
-需要区分特权级切换与进程切换。执行 `ecall` 时，CPU 从用户态陷入内核态，当前进程通常仍然是原来的 `current`；只有需要等待资源、主动让出 CPU 或被调度器抢占时，才可能切换到另一个进程。系统调用返回也不必然伴随进程切换。
+结合 `sched_class`、`run_queue` 和 `schedule()`，分析统一调度框架如何支持不同的调度策略，以及模块化设计对操作系统扩展性的意义。
 
-用户进程具有用户栈和内核栈。用户栈保存用户函数的执行信息，内核栈用于处理 Trap 和执行内核函数。内核不能无条件相信用户提供的栈指针，因此 `SAVE_ALL` 需要先取得可信的内核栈，再保存用户现场。这就是 Lab5 相比 Lab4 增加栈切换逻辑的原因。
+## 5.2 从时钟中断到进程切换
 
-## 5.2 系统调用
+结合 Lab3 至 Lab6 的相关实现，理解时钟中断、调度标记、进程状态变化、调度选择及上下文切换之间的关系。
 
-系统调用不是普通函数调用。用户程序调用 `getpid()` 等库函数时，用户库按照本实验约定将系统调用号放入 `a0`、参数放入 `a1~a5`，再执行 `ecall`。CPU 通过 Trap 机制进入内核，由 `exception_handler()` 识别 `CAUSE_USER_ECALL`，之后才进入 `syscall()`。
+区分中断处理、调度决策和实际进程切换三个不同过程。
 
-内核采用系统调用表而不是为每种调用建立独立的异常入口。`syscall()` 读取 TrapFrame 中保存的调用号和参数，检查编号有效性，再调用相应的 `sys_xxx()`。包装函数负责参数转换和必要的地址检查，真正的进程管理工作由 `do_fork()`、`do_wait()` 等函数完成。
+## 5.3 调度目标与性能权衡
 
-这里有两个容易混淆的细节：第一，系统调用号与返回值共用 `a0`，内核通过修改保存的 `tf->gpr.a0` 将结果交给用户程序；第二，`ecall` 的返回地址需要主动增加 4，而能够恢复的缺页异常应保留原指令地址。这是因为前者已经完成了请求处理，后者需要重新执行尚未成功的访存指令。
+结合本次实验中的不同调度算法，分析等待时间、响应时间、公平性、吞吐量及调度开销之间的关系，理解不同调度策略为何适用于不同的运行场景。
 
-用户指针的检查也属于系统调用设计的重要部分。例如 `wait` 的退出码地址不仅需要位于允许访问的用户地址范围，还需要具备写权限，并考虑 COW。否则用户可以通过向内核传入非法地址，绕过正常的用户态访问限制。
+## 5.4 实验知识与操作系统理论的联系
 
-## 5.3 TrapFrame 与用户态返回
-
-TrapFrame 与 Lab4 中的 `context` 都用于保存执行信息，但用途不同。`context` 保存内核线程切换时需要恢复的寄存器，使 `switch_to()` 能够从之前的内核执行位置继续运行；TrapFrame 则保存 Trap 前的通用寄存器和相关 CSR，使内核能够恢复被打断的执行现场。
-
-| 字段或寄存器 | 在本实验中的作用 |
-| --- | --- |
-| `sepc` / `tf->epc` | 保存 Trap 对应的指令地址以及之后的返回地址 |
-| `scause` / `tf->cause` | 区分系统调用、缺页和其他异常或中断 |
-| `stval` / `tf->tval` | 保存与异常有关的信息，例如缺页虚拟地址 |
-| `sstatus.SPP` | 记录陷入前的特权级，决定 `sret` 返回 U Mode 还是 S Mode |
-| `sstatus.SPIE` | 保存陷入前的 SIE 状态，供异常返回恢复 |
-| `sstatus.SIE` | 控制 S Mode 的全局中断使能 |
-| `sscratch` | 本实验用于辅助区分 Trap 来源并取得内核栈 |
-
-在本实验的约定中，用户态运行时 `sscratch` 保存内核栈顶，内核态运行时将其置零。来自用户态的 Trap 通过 `SAVE_ALL` 切换栈并保存原用户 `sp`；来自内核态的 Trap 则继续使用内核栈。`RESTORE_ALL` 根据保存的 SPP 决定是否重新设置 `sscratch`，再恢复寄存器和栈指针。
-
-首次进入用户态时并没有真实的用户 Trap 可以恢复。因此 `load_icode()` 构造一个初始 TrapFrame，把 `epc` 设置为 ELF 入口、`sp` 设置为用户栈顶，清除 SPP 和 SIE，并设置 SPIE。之后复用已有 `forkrets()` 和 `__trapret`，让 `sret` 完成特权级切换。这与普通系统调用返回共用同一条底层路径，只是 TrapFrame 的来源不同。
-
-## 5.4 用户进程地址空间
-
-一个用户进程的地址空间不是一块连续的物理内存。进程看到的是虚拟地址，各虚拟页通过页表映射到物理页。Lab5 中几个结构的关系如下：
-
-```text
-proc_struct
-    ├── mm ──> mm_struct
-    │             ├── VMA 链表：合法地址区间与逻辑权限
-    │             └── pgdir：页表根地址
-    └── pgdir：切换地址空间时使用的页表物理地址
-                         ↓
-                      PTE → Page 对应的物理页
-```
-
-VMA 和页表描述的是不同层次的信息。VMA 表示某段地址是否属于进程以及允许进行哪些操作；PTE 表示该虚拟页是否已经建立映射，以及硬件当前允许的访问方式。例如一段用户栈可以已经建立 VMA，但其中并非每一页都已经分配物理内存。COW 页面则可以在 VMA 中允许写入，却暂时在 PTE 中清除写权限。
-
-`mm_count` 记录地址空间被多少执行实体引用，物理页的 `page_ref()` 则记录页面引用情况。两者不能混为一谈：普通 fork 的父子进程可以拥有不同的 `mm_struct`，同时通过 COW 引用同一个物理页；`CLONE_VM` 则直接共享整个地址空间。
-
-切换进程时需要使用正确的页表根地址更新 `satp`。修改映射或权限之后还要处理 TLB，否则 CPU 可能继续使用旧的地址转换结果。例如建立 COW 时只清除内存中的 `PTE_W` 而不刷新相应 TLB，就可能使父进程仍然按旧权限写入共享页。
-
-## 5.5 ELF 程序加载
-
-ELF 文件描述了程序如何被装入内存，并不等于已经建立好的用户地址空间。对于程序加载，主要关注 ELF Header 中的入口和 Program Header 表，而不是简单地将整个 ELF 文件复制到一块连续内存中执行。
-
-`load_icode()` 遍历可加载段，依据 `p_va` 决定目标虚拟地址，依据 `p_offset` 和 `p_filesz` 确定从文件复制的数据，再按照 `p_memsz` 确定实际内存范围。若 `p_memsz > p_filesz`，多出的区域需要清零。例如未初始化的全局变量通常位于 BSS 中，文件不必保存大量零字节，但程序运行时必须获得符合要求的初始值。
-
-段的起始地址可能不是页对齐的，因此装载过程要按页分配内存，并计算每页与实际文件数据区间的交集。不同段的读、写、执行权限也需要转换为 VMA 和 PTE 权限，而不是把所有用户页面都设置成可读写执行。
-
-加载完成后，内核还需建立用户栈、设置入口地址和用户态 TrapFrame。只有这几部分都准备好，程序才能通过异常返回路径开始执行。Lab5 的预加载仅改变 ELF 数据来源，并不省略上述装载步骤。
-
-## 5.6 fork
-
-`fork()` 的特点是一次调用产生两个执行流。父进程获得子进程 PID，子进程获得 0。它们从同一个系统调用之后的位置继续运行，但此后可以由调度器分别调度。
-
-实现这一语义的关键不是让子进程再次执行 `fork()`，而是复制父进程的 TrapFrame。`copy_thread()` 为子进程建立内核栈上的现场，将其 `a0` 修改为 0，并保留已经推进的 `epc`；父进程的系统调用返回值由 `syscall()` 写入。子进程第一次被调度时通过已有返回路径恢复现场。
-
-`do_fork()` 还必须维护 PID 哈希表、全局进程链表和父子兄弟关系。这些关系不仅用于记录进程身份，也决定后续 `wait` 能否正确找到子进程、`exit` 能否把孤儿交给 init。PCB、内核栈和地址空间都准备完成后才将子进程置为可运行状态，能够避免调度到尚未初始化完成的进程。
-
-普通 fork 要求父子进程拥有独立的用户内存视图，但不要求一开始就使用不同的物理页。本实验通过 COW 实现这一点，而 `CLONE_VM` 的语义不同，它允许共享地址空间并直接观察对方的修改。
-
-## 5.7 exec
-
-`fork` 和 `exec` 分别解决创建进程与替换程序的问题。`fork` 增加一个新的进程执行实体；`exec` 保留当前进程的身份，替换其用户地址空间和执行内容。常见的使用方式是先 fork，再由子进程 exec 新程序。本实验启动第一个用户程序时，先创建运行 `user_main()` 的内核线程，再通过 exec 将其转变为用户程序的执行环境。
-
-替换地址空间时，需要注意旧页表仍然可能被 CPU 使用，程序名和 ELF 数据也可能来自旧用户地址空间。因此本实验先保存后续需要的数据，再切换到内核页表，解除对旧 `mm` 的引用，最后建立新的程序映像。若旧空间已经释放而新程序装载失败，就不能简单返回原用户程序继续执行。
-
-exec 成功后，原来的用户函数调用链已经失效。新的 TrapFrame 决定接下来从 ELF 入口开始运行，而不是从原用户程序的 exec 调用之后继续执行。这也解释了为什么 `kernel_execve()` 成功时使用 `forkrets()` 而不是普通 C 函数返回。
-
-## 5.8 exit 与 wait
-
-进程退出不等于立即释放全部资源。`do_exit()` 可以在切换到内核页表后解除用户地址空间引用，但此时还在使用当前进程的内核栈，不能直接释放它。退出码及 PCB 也需要保留，以便父进程获取结束状态。因此退出进程进入 `PROC_ZOMBIE`，再调用调度器离开 CPU。
-
-`do_wait()` 根据 PID 查找子进程。找到僵尸进程时，先取得退出码，必要时通过 `copy_to_user()` 写回，再移除进程链表和哈希表记录，释放内核栈与 PCB；若子进程仍存活，则设置 `PROC_SLEEPING` 和 `WT_CHILD` 后调度，等待被子进程退出事件唤醒。唤醒后重新检查，而不是直接假设目标已经退出。
-
-父进程提前退出时，子进程由 initproc 接管。这样即使原父进程不再存在，子进程退出后仍有回收者，避免长期留下僵尸进程。
-
-`yield` 和 `kill` 也涉及状态与调度，但与 exit 不同。`yield` 只提出重新调度请求，进程仍可继续运行；`kill` 设置 `PF_EXITING` 并在必要时唤醒目标，让目标在适当的内核处理路径完成退出，而不是由调用者直接释放正在使用的目标资源。时钟中断设置 `need_resched` 则使不主动让出 CPU 的用户程序也能被抢占。
-
-## 5.9 Copy on Write
-
-如果 fork 时立即复制父进程所有用户物理页，创建成本会随地址空间中已映射的数据量增长。若子进程随后 exec 或只读取数据，这些复制可能没有必要。COW 利用页表保护将复制推迟到第一次写入。
-
-建立 COW 映射时，父子各有自己的页表，但原本可写的私有页暂时共享同一物理页。两边清除 `PTE_W`、设置 `PTE_COW` 并维护引用计数。当某一方写入时，硬件产生 Store Page Fault，内核检查 VMA 的逻辑权限以及 COW 标记。如果还有其他引用，就分配新页并复制数据；如果当前映射已经独占物理页，则可以直接恢复写权限，省去复制。
-
-需要区分普通只读页面与 COW 页面。前者本来就不允许写，不能仅因为发生写缺页就赋予写权限；后者逻辑上允许写，只是为延迟复制而暂时撤销硬件写权限。对于可恢复的 COW 缺页，处理完成后保持原 `epc`，让用户指令重新执行。
-
-内核直接通过物理页对应的内核地址写数据时，可能不经过用户 PTE 的硬件写保护。因此 `copy_to_user()` 必须显式检查权限并处理 COW，否则 `do_wait()` 写退出码之类的正常操作也可能改变其他进程共享的页面。跨页写入还需要考虑后一页检查或分配失败的问题，本实验先完成目标页准备再复制数据，专项测试验证了失败时目标字节保持原值。
-
-Dirty COW 案例进一步说明，权限判断、引用计数和实际写入之间必须保持一致。单核实验中的关中断临界区能够防止相关操作被本机中断打断，但不能据此认为已经验证了 Linux 多核环境下的全部并发安全问题。本实验实际验证的是 uCore 的页面隔离、写入权限和失败处理。
+总结本次实验所体现的操作系统课程知识，并分析当前 uCore 调度实现与实际操作系统之间的区别及局限性。
 
 ---
 
@@ -1257,126 +621,84 @@ Dirty COW 案例进一步说明，权限判断、引用计数和实际写入之�
 
 ## 6.1 编译验证
 
-最终本地验收在 `code/` 下执行：
+记录最终整合版本的编译命令、编译结果及相关警告。
 
 ```bash
 make clean
 make -j4
 ```
-
-交叉编译器版本为 SiFive GCC-Metal 10.2.0。终端关键输出如下（节选）：
-
-```text
-rm -f -r obj bin
-+ cc kern/trap/trap.c
-+ cc kern/trap/trapentry.S
-+ cc kern/mm/pmm.c
-+ cc kern/mm/vmm.c
-+ cc kern/process/proc.c
-+ cc kern/syscall/syscall.c
-+ ld bin/kernel
-riscv64-unknown-elf-objcopy bin/kernel --strip-all -O binary bin/ucore.img
-```
-
-内核和用户程序均成功编译，最终生成 `bin/kernel` 和 `bin/ucore.img`。集成代码补充了 `print_pgdir()` 的 Sv39 页表遍历实现。编译中仍有两处警告：`kmalloc.c:92` 的整数到指针类型转换，以及 `testbss.c:29` 中测试非法访问的数组越界操作。两处警告均未阻止构建完成。
-
----
 
 ## 6.2 QEMU 运行验证
 
-小组集成阶段使用 QEMU 4.1.1 运行默认的 hello 程序。启动和运行输出节选如下：
+记录内核启动、调度器初始化、用户进程运行及退出等关键输出。
 
-```text
-memory management: default_pmm_manager
-check_alloc_page() succeeded!
-check_pgdir() succeeded!
-check_boot_pgdir() succeeded!
-use SLOB allocator
-kmalloc_init() succeeded!
-check_vma_struct() succeeded!
-check_vmm() succeeded.
-++ setup timer interrupts
-kernel_execve: pid = 2, name = "hello".
-Hello world!!.
-I am process 2.
-hello pass.
-all user-mode processes have quit.
-init check memory pass.
-```
+结合实际运行结果分析调度框架与前序实验功能是否能够正常协作。
 
-内存管理自检通过后，`kernel_execve()` 加载 PID 为 2 的 hello 程序。程序输出自身 PID 并正常结束，init 回收用户进程后完成内存检查。随后系统进入内核监视器。上述输出来自小组集成运行，与最终本地官方评分属于不同测试记录。
+## 6.3 官方评分测试
 
----
-
-## 6.3 官方测试
-
-最终验收采用 SiFive RISC-V GCC 10.2.0，在保留原版测试程序的情况下执行：
+执行官方测试：
 
 ```bash
-make clean
-make -j4
 make grade
 ```
 
-| 测试用例 | Result | Output |
-| --- | :---: | :---: |
-| `badsegment` | OK | OK |
-| `divzero` | OK | OK |
-| `softint` | OK | OK |
-| `faultread` | OK | OK |
-| `faultreadkernel` | OK | OK |
-| `hello` | OK | OK |
-| `testbss` | OK | OK |
-| `pgdir` | OK | OK |
-| `yield` | OK | OK |
-| `badarg` | OK | OK |
-| `exit` | OK | OK |
-| `spin` | OK | OK |
-| `forktest` | OK | OK |
+记录各测试项目的实际结果及最终评分，并分析未通过项目的原因（若有）。
 
-```text
-Total Score: 130/130
-```
+## 6.4 前序功能与拓展算法兼容性验证
 
-13 个测试用例的结果与输出检查全部通过。
+验证前序实验功能在 Lab6 调度框架下的正确性，包括用户进程创建、系统调用、进程退出与回收及 COW 等。
 
-上述评分为已记录的 GCC 10.2.0 本地官方测试结果；最新整合版本重新构建成功，若再次执行官方评分，应以对应终端输出为准。
+同时验证不同调度算法切换后是否能够正常运行，避免拓展实现影响原有功能。
 
----
+各算法的独立测试及性能比较见第四章，本节主要记录最终集成后的综合验证结果。
 
-## 6.4 拓展任务验证
+## 6.5 实验问题与解决过程
 
-| 拓展任务 | 验证方式与结果 |
-| --- | --- |
-| 用户程序预加载 | 结合 Makefile、`KERNEL_EXECVE` 和 `load_icode()` 分析构建阶段与运行阶段，见 4.5.1 |
-| Copy on Write / Dirty COW | 小组专项测试通过，实际输出及页面状态见 4.3.7、4.5.2；Dirty COW 为原理分析 |
-| GDB 系统调用调试 | 小组调试中确认 `getpid()` 的调用号、栈切换、返回地址和返回值，见 4.5.3（三张实际截图） |
+记录实验开发及整合过程中出现的主要问题，包括：
 
-`waitkill` 和 `forktree` 的运行结果分别记录于 4.4.7 和 4.3.7。
+- 问题现象；
+- 错误定位；
+- 原因分析；
+- 解决方案；
+- 修复后的验证结果。
 
 ---
 
 # 七、实验结果
 
-四个功能模块整合后，已记录的本地官方评分为 **130/130**，最新整合版本重新构建成功。小组集成阶段的 QEMU 运行、Function 3 专项测试和 GDB 调试结果如下。
+## 7.1 功能完成情况
 
-| 内容 | 结果 |
-| --- | --- |
-| 用户程序加载与执行 | `hello pass.`，内存检查通过 |
-| 系统调用 | GDB 跟踪 `getpid()`，返回 PID 2 |
-| 进程复制及 COW | 专项测试全部通过 |
-| 退出、等待、让出和终止 | 官方相关用例通过 |
-| waitkill / forktree | 终止与多层进程回收检查通过 |
-| 官方评分 | 130/130（SiFive GCC 10.2.0） |
+| 实验内容 | 负责人 | 完成情况 | 验证结果 |
+| :--- | :--- | :---: | :---: |
+| Function1：调度框架 | 谭锦睿 | 待完成 | 待验证 |
+| Function2：Round Robin | 谭锦睿 | 待完成 | 待验证 |
+| Function3：Stride Scheduling | 黄奕浩 | 待完成 | 待验证 |
+| Challenge 1：FCFS | 黄奕浩 | 待完成 | 待验证 |
+| Challenge 1：SJF | 王乐之 | 待完成 | 待验证 |
+| Challenge 1：SRTF | 王乐之 | 待完成 | 待验证 |
+| Challenge 1：HRRN | 王乐之 | 待完成 | 待验证 |
+| Challenge 1：MLFQ | 黄奕浩 | 待完成 | 待验证 |
+| Challenge 1：综合性能比较 | 三人共同完成 | 待完成 | 待验证 |
+| Challenge 2：CFS（选做） | 王乐之 | 待完成 | 待验证 |
 
-GDB 调试的三张实际截图及关键寄存器数据见 4.5.3。
+## 7.2 综合实验结果
+
+| 验收内容 | 实验结果 |
+| :--- | :--- |
+| 内核与用户程序编译 | 待验证 |
+| QEMU 运行 | 待验证 |
+| RR 调度测试 | 待验证 |
+| Stride 调度测试 | 待验证 |
+| 拓展算法切换与运行 | 待验证 |
+| 前序实验功能回归测试 | 待验证 |
+| 官方评分 | 待验证 |
+
+结合最终实验结果，总结基础功能、拓展算法及整体调度系统的完成情况。
 
 ---
 
 # 八、实验总结
 
-本次实验在 Lab4 的进程管理基础上加入了用户程序加载、系统调用和用户进程管理。通过 `load_icode()` 建立用户地址空间并构造 TrapFrame，再利用异常返回机制进入用户态；用户程序需要内核服务时，则通过 `ecall` 进入系统调用处理流程。
+总结本次实验的主要成果、实现过程中遇到的问题以及对操作系统进程调度机制的理解。
 
-实验中比较重要的是理解几个模块之间的联系。`fork()` 不仅需要创建 PCB，还要处理地址空间和子进程执行现场；`exit()` 与 `wait()` 配合完成资源回收，不能在进程仍使用内核栈时直接释放它。COW 拓展则将物理页复制推迟到写入时，同时要求正确维护页表权限和引用计数，内核写用户内存时也需要遵守这一规则。
-
-结合 GDB 中 `getpid()` 的寄存器变化，可以把用户态调用、内核处理和返回用户态的过程与前面实验学习的 Trap 机制联系起来。最终本地官方评分达到 130/130，小组 COW 专项测试也全部通过。
+结合实际代码和测试结果，分析不同调度算法的设计思想与性能差异，说明本次实验的不足及后续可能的改进方向。

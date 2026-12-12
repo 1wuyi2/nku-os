@@ -87,17 +87,13 @@ static int user_main(void *arg);
 static int kernel_execve(const char *name, unsigned char *binary, size_t size);
 static int load_icode(unsigned char *binary, size_t size);
 
-//lab4 请补充你在lab4中的代码
-
-//lab5 function2 YOUR CODE update alloc_proc
-// 2412771-谭锦睿
+//lab6 function1-1 YOUR CODE update alloc_proc
 static struct proc_struct *
 alloc_proc(void)
 {
     struct proc_struct *proc = kmalloc(sizeof(struct proc_struct));
     if (proc != NULL)
     {
-        memset(proc, 0, sizeof(struct proc_struct));
         proc->state = PROC_UNINIT;
         proc->pid = -1;
         proc->runs = 0;
@@ -105,18 +101,20 @@ alloc_proc(void)
         proc->need_resched = 0;
         proc->parent = NULL;
         proc->mm = NULL;
+        memset(&proc->context, 0, sizeof(proc->context));
         proc->tf = NULL;
         proc->pgdir = boot_pgdir_pa;
         proc->flags = 0;
+        memset(proc->name, 0, sizeof(proc->name));
         proc->exit_code = 0;
         proc->wait_state = 0;
         proc->cptr = proc->yptr = proc->optr = NULL;
         list_init(&proc->list_link);
         list_init(&proc->hash_link);
+        /* Lab6 function1-1 intentionally leaves scheduler fields untouched. */
     }
     return proc;
 }
-
 
 // set_proc_name - set the name of proc
 char *
@@ -214,9 +212,6 @@ get_pid(void)
 
 
 
-
-
-
 // forkret -- the first kernel entry point of a new thread/process
 // NOTE: the addr of forkret is setted in copy_thread function
 //       after switch_to, the current proc will execute here.
@@ -259,8 +254,6 @@ find_proc(int pid)
     return NULL;
 }
 
-//lab5 function2 YOUR CODE update kernel_thread
-// 2412771-谭锦睿
 int
 kernel_thread(int (*fn)(void *), void *arg, uint32_t clone_flags)
 {
@@ -317,7 +310,6 @@ put_pgdir(struct mm_struct *mm)
     free_page(kva2page(mm->pgdir));
 }
 
-//lab5 function3 2413581 update copy_mm
 static int
 copy_mm(uint32_t clone_flags, struct proc_struct *proc)
 {
@@ -335,9 +327,13 @@ copy_mm(uint32_t clone_flags, struct proc_struct *proc)
     else
     {
         if ((mm = mm_create()) == NULL)
+        {
             return -E_NO_MEM;
+        }
         if ((ret = setup_pgdir(mm)) != 0)
+        {
             goto bad_mm;
+        }
         lock_mm(oldmm);
         ret = dup_mmap(mm, oldmm);
         unlock_mm(oldmm);
@@ -357,9 +353,6 @@ bad_mm:
     return ret;
 }
 
-
-
-//lab5 function2 YOUR CODE
 static void
 copy_thread(struct proc_struct *proc, uintptr_t esp, struct trapframe *tf)
 {
@@ -371,15 +364,12 @@ copy_thread(struct proc_struct *proc, uintptr_t esp, struct trapframe *tf)
     proc->context.sp = (uintptr_t)proc->tf;
 }
 
-
-//lab5 function3 2413581
 int
 do_fork(uint32_t clone_flags, uintptr_t stack, struct trapframe *tf)
 {
     int ret = -E_NO_FREE_PROC;
     struct proc_struct *proc;
     bool intr_flag;
-
     if (nr_process >= MAX_PROCESS)
     {
         return ret;
@@ -407,7 +397,6 @@ do_fork(uint32_t clone_flags, uintptr_t stack, struct trapframe *tf)
         stack = tf->gpr.sp;
     }
     copy_thread(proc, stack, tf);
-
     local_intr_save(intr_flag);
     proc->pid = get_pid();
     hash_proc(proc);
@@ -423,12 +412,6 @@ bad_fork_cleanup_proc:
     return ret;
 }
 
-
-//lab5 function4 YOUR CODE
-
-/* do_exit：结束当前进程。参数 error_code 为退出码；正常情况下不返回。
- * 先切回内核页表，再按引用计数释放用户映射与页表；将自身置为僵尸并通知父进程，
- * 把所有子进程接入 initproc 的子进程链，最后调度。PCB 和内核栈由 do_wait 回收。 */
 int
 do_exit(int error_code)
 {
@@ -439,7 +422,8 @@ do_exit(int error_code)
     struct mm_struct *mm = current->mm;
     if (mm != NULL)
     {
-        write_csr(satp, ((uintptr_t)8 << 60) | (boot_pgdir_pa >> RISCV_PGSHIFT));
+        write_csr(satp, ((uintptr_t)8 << 60) |
+                        (boot_pgdir_pa >> RISCV_PGSHIFT));
         flush_tlb();
         current->mm = NULL;
         current->pgdir = boot_pgdir_pa;
@@ -485,8 +469,6 @@ do_exit(int error_code)
     panic("do_exit returned.\n");
 }
 
-/* do_yield：当前进程主动让出 CPU。无参数；返回 0。
- * 标记需要重新调度，用户态系统调用返回路径会调用已有的 schedule。 */
 int
 do_yield(void)
 {
@@ -494,9 +476,6 @@ do_yield(void)
     return 0;
 }
 
-/* do_kill：请求终止 pid 指定的进程。参数 pid 为目标进程号；
- * 成功返回 0，无效、系统进程或重复请求返回 -E_INVAL。
- * 设置退出标记，并唤醒可中断睡眠者；目标在 trap 返回时执行 do_exit。 */
 int
 do_kill(int pid)
 {
@@ -517,6 +496,7 @@ do_kill(int pid)
     local_intr_restore(intr_flag);
     return 0;
 }
+
 
 
 #define __KERNEL_EXECVE(name, binary, size) ({           \
@@ -540,7 +520,16 @@ do_kill(int pid)
 #define KERNEL_EXECVE2(x, xstart, xsize) __KERNEL_EXECVE2(x, xstart, xsize)
 
 
-// 2412771-谭锦睿: Lab5 Function 2
+// For lab6, set the process's priority (bigger value will get more CPU time)
+void lab6_set_priority(uint32_t priority)
+{
+    cprintf("set priority to %d\n", priority);
+    if (priority == 0)
+        current->lab6_priority = 1;
+    else
+        current->lab6_priority = priority;
+}
+
 static int
 kernel_execve(const char *name, unsigned char *binary, size_t size)
 {
@@ -568,16 +557,13 @@ init_main(void *arg)
     int pid = kernel_thread(user_main, NULL, 0);
     if (pid <= 0)
     {
-        panic("create user_main failed.\n"  );
+        panic("create user_main failed.\n");
     }
-
     while (do_wait(0, NULL) == 0)
     {
-        /* Reap every user process adopted by initproc. */
     }
     cprintf("all user-mode processes have quit.\n");
     cprintf("init check memory pass.\n");
-    /* 回收完成后进入内核监视器；initproc 保持存活，不触发非法退出。 */
     kmonitor(NULL);
     for (;;)
     {
@@ -604,13 +590,11 @@ do_execve(const char *name, size_t len, unsigned char *binary, size_t size)
     {
         return -E_INVAL;
     }
-
     memset(local_name, 0, sizeof(local_name));
     if (!copy_from_user(mm, local_name, name, len, 0))
     {
         return -E_INVAL;
     }
-
     if (mm != NULL)
     {
         if ((binary_copy = kmalloc(size)) == NULL)
@@ -623,8 +607,8 @@ do_execve(const char *name, size_t len, unsigned char *binary, size_t size)
             return -E_INVAL;
         }
         binary = binary_copy;
-
-        write_csr(satp, ((uintptr_t)8 << 60) | (boot_pgdir_pa >> RISCV_PGSHIFT));
+        write_csr(satp, ((uintptr_t)8 << 60) |
+                        (boot_pgdir_pa >> RISCV_PGSHIFT));
         flush_tlb();
         current->mm = NULL;
         current->pgdir = boot_pgdir_pa;
@@ -635,7 +619,6 @@ do_execve(const char *name, size_t len, unsigned char *binary, size_t size)
             mm_destroy(mm);
         }
     }
-
     ret = load_icode(binary, size);
     if (binary_copy != NULL)
     {
@@ -667,7 +650,6 @@ load_icode(unsigned char *binary, size_t size)
     {
         goto bad_mm;
     }
-
     ret = -E_INVAL_ELF;
     if (size < sizeof(struct elfhdr))
     {
@@ -718,7 +700,6 @@ load_icode(unsigned char *binary, size_t size)
             vm_flags |= VM_EXEC;
             perm |= PTE_X;
         }
-
         if ((ret = mm_map(mm, (uintptr_t)ph->p_va, (size_t)ph->p_memsz,
                           vm_flags, NULL)) != 0)
         {
@@ -729,7 +710,6 @@ load_icode(unsigned char *binary, size_t size)
         uintptr_t seg_end = seg_start + (uintptr_t)ph->p_memsz;
         uintptr_t file_end = seg_start + (uintptr_t)ph->p_filesz;
         uintptr_t la = ROUNDDOWN(seg_start, PGSIZE);
-
         while (la < seg_end)
         {
             struct Page *page = pgdir_alloc_page(mm->pgdir, la, perm);
@@ -740,7 +720,6 @@ load_icode(unsigned char *binary, size_t size)
             }
             unsigned char *page_kva = page2kva(page);
             memset(page_kva, 0, PGSIZE);
-
             uintptr_t copy_start = la > seg_start ? la : seg_start;
             uintptr_t page_end = la + PGSIZE;
             uintptr_t copy_end = page_end < file_end ? page_end : file_end;
@@ -760,7 +739,6 @@ load_icode(unsigned char *binary, size_t size)
         ret = -E_INVAL_ELF;
         goto bad_cleanup_mmap;
     }
-
     if ((ret = mm_map(mm, USTACKTOP - USTACKSIZE, USTACKSIZE,
                       VM_READ | VM_WRITE | VM_STACK, NULL)) != 0)
     {
@@ -768,7 +746,8 @@ load_icode(unsigned char *binary, size_t size)
     }
     for (int i = 1; i <= 4; i++)
     {
-        struct Page *page = pgdir_alloc_page(mm->pgdir, USTACKTOP - i * PGSIZE,
+        struct Page *page = pgdir_alloc_page(mm->pgdir,
+                                             USTACKTOP - i * PGSIZE,
                                              PTE_U | PTE_R | PTE_W);
         if (page == NULL)
         {
@@ -781,9 +760,9 @@ load_icode(unsigned char *binary, size_t size)
     mm_count_inc(mm);
     current->mm = mm;
     current->pgdir = PADDR(mm->pgdir);
-    write_csr(satp, ((uintptr_t)8 << 60) | (current->pgdir >> RISCV_PGSHIFT));
+    write_csr(satp, ((uintptr_t)8 << 60) |
+                    (current->pgdir >> RISCV_PGSHIFT));
     flush_tlb();
-
     memset(tf, 0, sizeof(struct trapframe));
     tf->gpr.sp = USTACKTOP;
     tf->epc = (uintptr_t)elf->e_entry;
@@ -804,13 +783,11 @@ do_wait(int pid, int *code_store)
 {
     struct proc_struct *proc;
     bool intr_flag, haskid;
-
     if (code_store != NULL &&
         !user_mem_check(current->mm, (uintptr_t)code_store, sizeof(int), 1))
     {
         return -E_INVAL;
     }
-
 repeat:
     haskid = 0;
     if (pid != 0)
@@ -837,7 +814,6 @@ repeat:
             }
         }
     }
-
     if (haskid)
     {
         current->state = PROC_SLEEPING;
@@ -856,26 +832,20 @@ found:
     {
         panic("wait idleproc or initproc.\n");
     }
-    if (code_store != NULL)
+    if (code_store != NULL &&
+        !copy_to_user(current->mm, code_store, &proc->exit_code, sizeof(int)))
     {
-        if (!copy_to_user(current->mm, code_store, &proc->exit_code, sizeof(int)))
-        {
-            return -E_INVAL;
-        }
+        return -E_INVAL;
     }
-
     local_intr_save(intr_flag);
     unhash_proc(proc);
     remove_links(proc);
     local_intr_restore(intr_flag);
-
     put_kstack(proc);
     kfree(proc);
     return 0;
 }
 
-
-//lab5 function2 YOUR CODE
 void
 proc_run(struct proc_struct *proc)
 {
@@ -885,7 +855,8 @@ proc_run(struct proc_struct *proc)
         local_intr_save(intr_flag);
         struct proc_struct *prev = current;
         current = proc;
-        write_csr(satp, ((uintptr_t)8 << 60) | (proc->pgdir >> RISCV_PGSHIFT));
+        write_csr(satp, ((uintptr_t)8 << 60) |
+                        (proc->pgdir >> RISCV_PGSHIFT));
         flush_tlb();
         switch_to(&prev->context, &proc->context);
         local_intr_restore(intr_flag);
@@ -931,6 +902,3 @@ cpu_idle(void)
         }
     }
 }
-
-
-
