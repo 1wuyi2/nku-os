@@ -44,6 +44,9 @@ struct run_queue
     int max_time_slice;
     // For lab6 only
     skew_heap_entry_t *lab6_run_pool;
+    uint64_t stride_clock;
+    unsigned mlfq_ticks;
+    unsigned mlfq_epoch;
 };
 
 void sched_init(void);

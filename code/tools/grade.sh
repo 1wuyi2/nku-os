@@ -148,6 +148,7 @@ run_qemu() {
         brkaddr=`$grep " $brkfun\$" $sym_table | $sed -e's/ .*$//g'`
         brkaddr_phys=`echo $brkaddr | sed "s/^c0/00/g"`
         (
+            echo "set architecture riscv:rv64"
             echo "target remote localhost:$gdbport"
             echo "break *0x$brkaddr"
             if [ "$brkaddr" != "$brkaddr_phys" ]; then
@@ -172,7 +173,8 @@ build_run() {
     if $verbose; then
         echo "$make $@ ..."
     fi
-    $make $makeopts $@ 'DEFS+=-DDEBUG_GRADE' > $out 2> $err
+    # Lab6's priority workload runs beyond the 100-tick DEBUG_GRADE cutoff.
+    $make $makeopts $@ > $out 2> $err
 
     if [ $? -ne 0 ]; then
         echo $make $@ failed

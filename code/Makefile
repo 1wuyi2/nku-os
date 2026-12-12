@@ -37,6 +37,17 @@ CFLAGS  := -mcmodel=medany -O2 -std=gnu99 -Wno-unused
 CFLAGS	+= -fno-builtin -Wall -nostdinc $(DEFS)
 CFLAGS	+= -fno-stack-protector -ffunction-sections -fdata-sections
 CFLAGS	+= -g
+
+SCHED_CLASS_rr := default_sched_class
+SCHED_CLASS_stride := stride_sched_class
+SCHED_CLASS_fcfs := fcfs_sched_class
+SCHED_CLASS_mlfq := mlfq_sched_class
+ifneq ($(strip $(SCHED)),)
+ifeq ($(SCHED_CLASS_$(SCHED)),)
+$(error Unknown scheduler SCHED=$(SCHED))
+endif
+CFLAGS += -DLAB6_SCHED_CLASS=$(SCHED_CLASS_$(SCHED))
+endif
 CTYPE	:= c S
 
 LD      := $(GCCPREFIX)ld
@@ -162,6 +173,10 @@ $(call add_files_cc,$(call listf_cc,$(KSRCDIR)),kernel,$(KCFLAGS))
 
 KOBJS	= $(call read_packet,kernel libs)
 
+# Recompile the class selector when invoking make with another SCHED value.
+.PHONY: force-sched-selection
+$(call objfile,kern/schedule/sched.c): force-sched-selection
+
 # create kernel target
 kernel = $(call totarget,kernel)
 
@@ -268,9 +283,9 @@ grade:
 	$(V)$(RM) -rf $(GRADE_TMP)
 	$(V)$(MKDIR) $(GRADE_TMP)
 	$(V)tar -C . --exclude=.git --exclude=.vscode --exclude=vcs -cf - . | tar -C $(GRADE_TMP) -xf -
+	$(V)$(SED) -i 's/\r$$//' $(GRADE_TMP)/tools/grade.sh
 	$(V)python3 tools/inject.py $(GRADE_TMP)
-	$(V)cd $(GRADE_TMP) && $(SH) tools/grade.sh
-	$(V)$(RM) -rf $(GRADE_TMP)
+	$(V)trap '$(RM) -rf "$(GRADE_TMP)"' EXIT; cd "$(GRADE_TMP)" && $(SH) tools/grade.sh
 
 touch:
 	$(V)$(foreach f,$(TOUCH_FILES),$(TOUCH) $(f))
