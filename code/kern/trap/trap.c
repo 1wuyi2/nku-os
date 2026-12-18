@@ -17,7 +17,7 @@
 #include <sbi.h>
 #include <proc.h>
 
-#define TICK_NUM 100
+#define TICK_NUM 2
 
 static void print_ticks()
 {
@@ -95,103 +95,10 @@ void print_regs(struct pushregs *gpr)
 
 extern struct mm_struct *check_mm_struct;
 
-void
-interrupt_handler(struct trapframe *tf)
-{
-    uintptr_t cause = tf->cause & ~((uintptr_t)1 << 63);
-    switch (cause)
-    {
-    case IRQ_S_TIMER:
-        clock_set_next_event();
-        ticks++;
-        if (current != NULL)
-        {
-            sched_class_proc_tick(current);
-        }
-        if (ticks % TICK_NUM == 0)
-        {
-            print_ticks();
-        }
-        break;
-    case IRQ_U_SOFT:
-        cprintf("User software interrupt\n");
-        break;
-    case IRQ_S_SOFT:
-        cprintf("Supervisor software interrupt\n");
-        break;
-    case IRQ_M_SOFT:
-        cprintf("Machine software interrupt\n");
-        break;
-    case IRQ_U_TIMER:
-        cprintf("User timer interrupt\n");
-        break;
-    case IRQ_M_TIMER:
-        cprintf("Machine timer interrupt\n");
-        break;
-    case IRQ_U_EXT:
-        cprintf("User external interrupt\n");
-        break;
-    case IRQ_S_EXT:
-        cprintf("Supervisor external interrupt\n");
-        break;
-    case IRQ_M_EXT:
-        cprintf("Machine external interrupt\n");
-        break;
-    default:
-        cprintf("Unknown interrupt: cause %lu\n", (unsigned long)cause);
-        print_trapframe(tf);
-        break;
-    }
-}
-
+// lab3:填写你在lab3中实现的代码
 void kernel_execve_ret(struct trapframe *tf, uintptr_t kstacktop);
 
-
-//lab5 请补充你在lab5中的代码
-void
-exception_handler(struct trapframe *tf)
-{
-    switch (tf->cause)
-    {
-    case CAUSE_USER_ECALL:
-        tf->epc += 4;
-        syscall();
-        return;
-    case CAUSE_STORE_PAGE_FAULT:
-        if (current != NULL && cow_resolve(current->mm, tf->tval) == 0)
-        {
-            return;
-        }
-        if (!(tf->status & SSTATUS_SPP))
-        {
-            do_exit(-E_FAULT);
-            return;
-        }
-        panic("unhandled supervisor store page fault at %016lx", tf->tval);
-    case CAUSE_LOAD_PAGE_FAULT:
-    case CAUSE_FETCH_PAGE_FAULT:
-    case CAUSE_LOAD_ACCESS:
-    case CAUSE_FETCH_ACCESS:
-        if (!(tf->status & SSTATUS_SPP))
-        {
-            do_exit(-E_FAULT);
-            return;
-        }
-        panic("unhandled supervisor memory fault at %016lx", tf->tval);
-    case CAUSE_ILLEGAL_INSTRUCTION:
-        cprintf("Illegal instruction at 0x%016lx\n", (unsigned long)tf->epc);
-        break;
-    case CAUSE_BREAKPOINT:
-        cprintf("Breakpoint at 0x%016lx\n", (unsigned long)tf->epc);
-        break;
-    default:
-        print_trapframe(tf);
-        return;
-    }
-    uint16_t instruction = *(const volatile uint16_t *)tf->epc;
-    tf->epc += (instruction & 0x3) == 0x3 ? 4 : 2;
-}
-
+// LAB5:填写你在lab5中实现的代码
 
 static inline void trap_dispatch(struct trapframe *tf)
 {

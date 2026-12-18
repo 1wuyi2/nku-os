@@ -12,45 +12,6 @@
 #include <sync.h>
 #include <vmm.h>
 #include <riscv.h>
-#include <proc.h>
-
-void
-print_pgdir(void)
-{
-    pde_t *root = current != NULL && current->mm != NULL
-                      ? KADDR(current->pgdir) : boot_pgdir_va;
-    cprintf("page table of pid %d:\n", current != NULL ? current->pid : -1);
-    for (size_t i = 0; i < NPTEENTRY / 2; i++)
-    {
-        if (!(root[i] & PTE_V)) continue;
-        uintptr_t va1 = i << 30;
-        if (root[i] & (PTE_R | PTE_W | PTE_X))
-        {
-            cprintf("  va 0x%016lx pte 0x%016lx\n", va1, root[i]);
-            continue;
-        }
-        pde_t *middle = KADDR(PDE_ADDR(root[i]));
-        for (size_t j = 0; j < NPTEENTRY; j++)
-        {
-            if (!(middle[j] & PTE_V)) continue;
-            uintptr_t va0 = va1 | (j << 21);
-            if (middle[j] & (PTE_R | PTE_W | PTE_X))
-            {
-                cprintf("  va 0x%016lx pte 0x%016lx\n", va0, middle[j]);
-                continue;
-            }
-            pte_t *table = KADDR(PDE_ADDR(middle[j]));
-            for (size_t k = 0; k < NPTEENTRY; k++)
-            {
-                if (table[k] & PTE_V)
-                {
-                    cprintf("  va 0x%016lx pte 0x%016lx\n",
-                            va0 | (k << PGSHIFT), table[k]);
-                }
-            }
-        }
-    }
-}
 
 // virtual address of physical page array
 struct Page *pages;
@@ -127,74 +88,6 @@ size_t nr_free_pages(void)
 }
 
 //lab2 请补充你在lab2中的代码
-static void
-page_init(void)
-{
-    extern char end[];
-
-    va_pa_offset = PHYSICAL_MEMORY_OFFSET;
-
-    uint64_t mem_base = get_memory_base();
-    uint64_t mem_size = get_memory_size();
-    if (mem_size == 0 || mem_base > (uint64_t)-1 - mem_size)
-    {
-        panic("invalid physical memory range from DTB");
-    }
-
-    uint64_t mem_end = mem_base + mem_size;
-    uintptr_t managed_end = ROUNDDOWN(mem_end, PGSIZE);
-    if (mem_base != DRAM_BASE || managed_end <= mem_base)
-    {
-        panic("unsupported physical memory range from DTB");
-    }
-
-    npage = PPN(managed_end);
-    size_t nr_pages = npage - nbase;
-    if (nr_pages > (size_t)-1 / sizeof(struct Page))
-    {
-        panic("physical page descriptor array is too large");
-    }
-
-    uintptr_t kernel_end = (uintptr_t)end;
-    if (kernel_end > (uintptr_t)-1 - (PGSIZE - 1))
-    {
-        panic("kernel end address overflow");
-    }
-    pages = (struct Page *)ROUNDUP(kernel_end, PGSIZE);
-
-    uintptr_t pages_pa = PADDR(pages);
-    size_t pages_size = nr_pages * sizeof(struct Page);
-    if (pages_pa < mem_base || pages_pa > managed_end ||
-        pages_size > managed_end - pages_pa)
-    {
-        panic("physical memory is too small for page descriptors");
-    }
-
-    memset(pages, 0, pages_size);
-    for (size_t i = 0; i < nr_pages; i++)
-    {
-        SetPageReserved(&pages[i]);
-    }
-
-    uintptr_t free_start = pages_pa + pages_size;
-    size_t unaligned = free_start % PGSIZE;
-    if (unaligned != 0)
-    {
-        size_t padding = PGSIZE - unaligned;
-        if (padding > managed_end - free_start)
-        {
-            free_start = managed_end;
-        }
-        else
-        {
-            free_start += padding;
-        }
-    }
-    if (free_start < managed_end)
-    {
-        init_memmap(pa2page(free_start), (managed_end - free_start) / PGSIZE);
-    }
-}
 
 // boot_map_segment - setup&enable the paging mechanism
 // parameters
@@ -426,100 +319,9 @@ void exit_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
     } while (d1start != 0 && d1start < end);
 }
 
-//lab4 请补充你在lab4中的代码
-void
-page_remove(pde_t *pgdir, uintptr_t la)
-{
-    pte_t *ptep = get_pte(pgdir, la, 0);
-    if (ptep != NULL)
-    {
-        page_remove_pte(pgdir, la, ptep);
-    }
-}
+//LAB4:填写你在lab4中实现的代码
 
-int
-page_insert(pde_t *pgdir, struct Page *page, uintptr_t la, uint32_t perm)
-{
-    pte_t *ptep = get_pte(pgdir, la, 1);
-    if (ptep == NULL)
-    {
-        return -E_NO_MEM;
-    }
-    page_ref_inc(page);
-    if (*ptep & PTE_V)
-    {
-        struct Page *old_page = pte2page(*ptep);
-        if (old_page == page)
-        {
-            page_ref_dec(page);
-        }
-        else
-        {
-            page_remove_pte(pgdir, la, ptep);
-        }
-    }
-    *ptep = pte_create(page2ppn(page), perm);
-    tlb_invalidate(pgdir, la);
-    return 0;
-}
-
-//lab5 请补充你在lab5中的代码
-int
-copy_range(pde_t *to, pde_t *from, uintptr_t start, uintptr_t end, bool share)
-{
-    assert(start % PGSIZE == 0 && end % PGSIZE == 0);
-    assert(USER_ACCESS(start, end));
-    while (start < end)
-    {
-        pte_t *src = get_pte(from, start, 0);
-        if (src == NULL)
-        {
-            start = ROUNDDOWN(start + PTSIZE, PTSIZE);
-            continue;
-        }
-        if (*src & PTE_V)
-        {
-            struct Page *page = pte2page(*src);
-            uint32_t perm = *src & 0x3ff;
-            int ret;
-            if (share)
-            {
-                if (perm & PTE_W)
-                {
-                    perm = (perm & ~PTE_W) | PTE_COW;
-                }
-                if ((ret = page_insert(to, page, start, perm)) != 0)
-                {
-                    return ret;
-                }
-                *src = pte_create(page2ppn(page), perm);
-                tlb_invalidate(from, start);
-            }
-            else
-            {
-                struct Page *copy = alloc_page();
-                if (copy == NULL)
-                {
-                    return -E_NO_MEM;
-                }
-                memcpy(page2kva(copy), page2kva(page), PGSIZE);
-                if (perm & PTE_COW)
-                {
-                    perm = (perm | PTE_W) & ~PTE_COW;
-                }
-                ret = page_insert(to, copy, start, perm);
-                if (ret != 0)
-                {
-                    free_page(copy);
-                    return ret;
-                }
-            }
-        }
-        start += PGSIZE;
-    }
-    return 0;
-}
-
+//LAB5:填写你在lab5中实现的代码
 
 
 // invalidate a TLB entry, but only if the page tables being
