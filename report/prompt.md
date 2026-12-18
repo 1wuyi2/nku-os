@@ -1,3 +1,190 @@
+# 2412771-谭锦睿 AI Prompt 记录
+
+## Lab6 Function 1：调度框架准备与时钟节拍接入
+
+[PROMPT]
+
+完成本人负责的 Lab6 Function 1，在已经完成 Lab2～Lab5 代码迁移的基础上，完善进程调度所需的初始化和时钟中断处理。
+
+主要完成：
+
+- 在 `alloc_proc()` 中初始化 Lab6 新增的六个进程调度字段
+- 在 Supervisor Timer Interrupt 处理中接入通用调度器节拍接口
+- 保证进程创建、时钟中断与后续调度算法能够正确衔接
+- 检查修改范围和编译结果，不提前实现具体调度算法
+
+[RELY]
+
+主要依据 Lab6 实验指导书、原始实验框架和当前已完成前序实验迁移的工作区：
+
+- `code/kern/process/proc.h` 和 `proc.c`
+- `code/kern/trap/trap.c`
+- `code/kern/schedule/sched.h` 和 `sched.c`
+- `code/libs/list.h` 和 `skew_heap.h`
+- `code/kern/driver/clock.c`
+
+整体调用关系：
+
+```text
+alloc_proc() → 初始化 PCB 及调度相关字段
+do_fork() → wakeup_proc() → 进程进入就绪队列
+
+Supervisor Timer Interrupt
+    → interrupt_handler()
+    → sched_class_proc_tick(current)
+    → 具体调度算法的 proc_tick()
+    → 必要时设置 need_resched
+    → 用户态 Trap 返回前检查调度请求
+```
+
+所有字段类型、函数签名和调度接口均以当前迁移后的 Lab6 源码为准。
+
+[GUARANTEE]
+
+- 仅修改 `proc.c` 中的 `alloc_proc()` 和 `trap.c` 中的 `interrupt_handler()`
+- 保留 Lab2～Lab5 已完成的功能，包括 COW、进程管理、内存管理及系统调用
+- 不改变现有调度类接口，不在时钟中断中直接实现具体调度策略
+- 不在 PCB 初始化阶段将进程提前加入运行队列
+- 不修改官方测试、评分脚本及其他成员负责的调度算法
+- 如编译阶段存在因 Function2 尚未完成而导致的链接错误，应如实记录，不通过临时实现规避
+
+[SPECIFICATION]
+
+最终完成：
+
+1. 在 `alloc_proc()` 中初始化 `rq`、`run_link`、`time_slice`、`lab6_run_pool`、`lab6_stride` 和 `lab6_priority` 六个调度字段。
+2. 将 `rq` 初始化为 `NULL`，将链表节点和斜堆节点初始化为独立状态，将时间片和 stride 初始化为 0，默认优先级设置为 1。
+3. 在 `IRQ_S_TIMER` 分支中保留下一次时钟事件设置、全局 ticks 更新及原有周期性输出，并在 `current != NULL` 时调用 `sched_class_proc_tick(current)`。
+4. 由通用调度接口处理 idle 进程，由具体调度算法负责时间片管理和重新调度请求。
+5. 使用 `git diff`、`git diff --check` 和 `make` 检查修改与编译情况，记录 Function2 尚未完成时预期出现的 `default_sched_class` 未定义链接错误。
+
+---
+
+## Lab6 Function 2：Round Robin 调度算法
+
+[PROMPT]
+
+完成本人负责的 Lab6 Function 2，实现 Round Robin 时间片轮转调度算法。
+
+主要完成：
+
+- 实现 RR 调度器的初始化、入队、出队、进程选择和时钟节拍五个接口
+- 使用 FIFO 双向链表维护就绪进程
+- 实现时间片分配、递减、耗尽后的重新调度请求
+- 注册默认调度类，完成内核编译、链接及 QEMU 启动验证
+
+[RELY]
+
+主要依据 Lab6 实验指导书及完成 Function1 后的当前工作区：
+
+- `code/kern/schedule/default_sched.c`
+- `code/kern/schedule/default_sched.h`
+- `code/kern/schedule/sched.h` 和 `sched.c`
+- `code/kern/process/proc.h` 和 `proc.c`
+- `code/kern/trap/trap.c`
+- `code/libs/list.h`
+
+整体调用关系：
+
+```text
+wakeup_proc() → RR_enqueue()
+
+时钟中断 → sched_class_proc_tick()
+    → RR_proc_tick()
+    → 时间片耗尽 → need_resched = 1
+
+schedule()
+    → 当前进程仍可运行时重新入队
+    → RR_pick_next()
+    → RR_dequeue()
+    → proc_run()（需要切换时）
+```
+
+[GUARANTEE]
+
+- 本阶段仅修改 `code/kern/schedule/default_sched.c`
+- 通过 `default_sched_class` 注册 RR 调度器，保持与现有通用调度框架兼容
+- 入队和出队操作同步维护链表节点、运行队列归属及进程数量
+- `RR_pick_next()` 只负责选择进程，不执行出队
+- 时间片耗尽时仅设置 `need_resched`，不直接调用 `schedule()`
+- 不修改公共数据结构、官方测试、评分脚本及其他调度算法
+- 编译和运行结果必须来自实际测试
+
+[SPECIFICATION]
+
+最终完成：
+
+1. 实现 `RR_init()`，初始化运行队列链表、进程计数及最大时间片。
+2. 实现 `RR_enqueue()`，将进程插入队尾；时间片为 0 或超过上限时重新分配完整时间片，否则保留剩余时间片，并更新队列归属和进程计数。
+3. 实现 `RR_dequeue()`，检查进程节点及队列状态，通过 `list_del_init()` 移除并重新初始化链表节点，同时减少进程计数。
+4. 实现 `RR_pick_next()`，在非空队列中返回队首进程，空队列返回 `NULL`，保持选择与出队操作分离。
+5. 实现 `RR_proc_tick()`，安全递减当前进程的剩余时间片，耗尽时设置 `need_resched`，防止时间片继续减为负数。
+6. 定义 `default_sched_class`，将上述五个接口注册为 `RR_scheduler`。
+7. 执行 `make clean`、`make -j4` 和 `make qemu`，验证内核正常链接、调度器初始化、用户程序执行与退出，以及内核内存检查。
+
+---
+
+## Lab6 Function 1、Function 2：专项测试与 RR 时间片性能分析
+
+[PROMPT]
+
+在已经完成 Function1 和 Function2 的基础上，设计独立的专项测试，验证调度字段初始化、RR 调度接口、真实时钟抢占、多进程轮转及进程生命周期，同时分析不同时间片长度对 RR 调度性能的影响。
+
+主要完成：
+
+- 检查 Function1 新增调度字段的初始化及调度节拍传递
+- 验证 RR 调度器五个接口的正确性和边界行为
+- 构造多个 CPU 密集型用户进程，验证真实时钟抢占和 FIFO 轮转
+- 比较不同时间片长度下的响应时间、等待时间、周转时间、上下文切换次数及公平性
+- 编写可重复运行的自动化测试脚本，根据真实数据补充实验报告
+
+[RELY]
+
+主要依据已经实现的 Function1 和 Function2，以及当前工作区中的以下文件：
+
+- `code/kern/process/proc.c` 和 `proc.h`
+- `code/kern/trap/trap.c`
+- `code/kern/schedule/default_sched.c`
+- `code/kern/schedule/sched.c` 和 `sched.h`
+- `code/kern/driver/clock.c`
+- `code/user/` 下的用户程序及系统调用接口
+- `code/tools/` 下已有的测试和注入机制
+- `code/Makefile`
+
+测试应基于真实的 `default_sched_class`、`alloc_proc()`、`schedule()` 和 `proc_run()`，而不是独立重新编写一套 RR 模拟算法。
+
+[GUARANTEE]
+
+- 仅新增 `code/tools/test_rr.c` 和 `code/tools/test_rr.py`
+- 不修改正式的 RR 调度器、进程管理模块和时钟中断实现
+- 不修改官方评分标准、官方测试及正式构建系统
+- 所有测试注入、统计探针、时间片参数调整和专用用户程序均放在临时源码副本中
+- 每组实验独立编译、运行和统计，完成后自动清理临时目录
+- 区分接口正确性测试、QEMU 实际运行测试和性能分析
+- 对无法在共享测试内核中安全执行的断言测试标记为 SKIP，并说明原因
+- 不伪造、推测或人为调整测试数据
+
+[SPECIFICATION]
+
+最终完成：
+
+1. 在 `test_rr.c` 中检查 `alloc_proc()` 对六个调度字段的实际初始化结果，并验证时钟中断向通用调度接口传递节拍的行为。
+2. 通过真实 RR 调度类接口检查运行队列初始化、FIFO 入队与选择、不同位置节点的删除、进程计数、时间片重置、时钟节拍处理和空队列边界。
+3. 构造三个 CPU 密集型子进程，使其核心计算循环不主动调用 `yield()`，记录真实时钟节拍、抢占请求和进程切换顺序，验证 RR 的循环调度行为。
+4. 覆盖 `fork`、`yield`、`waitpid` 和 `exit` 等进程生命周期操作，检查退出状态及进程回收是否正常。
+5. 在 `test_rr.py` 中实现临时源码复制、测试注入、自动编译、QEMU 启动、结果解析及临时目录清理。
+6. 分别设置 `MAX_TIME_SLICE` 为 1、5、10，每组进行三次独立实验，共九次运行，并提供快速测试模式。
+
+   ```bash
+   python3 tools/test_rr.py
+   python3 tools/test_rr.py --quick
+   ```
+
+7. 统一统计首次响应时间、累计等待时间、周转时间、CPU ticks、真实上下文切换次数和全部测试进程完成时间，以 Jain 公平指数评价同等工作负载下的 CPU 时间分配情况。
+8. 根据实际测试结果分析时间片长度对响应速度、切换频率及公平性的影响，并说明 QEMU 宿主机负载、tick 统计粒度和测试探针开销带来的局限。
+
+---
+
 # 2413581-黄奕浩 AI Prompt 记录
 
 ## Lab6 Function 3
