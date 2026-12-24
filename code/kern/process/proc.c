@@ -119,6 +119,8 @@ alloc_proc(void)
         proc->stride_stamp = 0;
         proc->mlfq_level = 0;
         proc->mlfq_epoch = 0;
+        proc->service_ticks = proc->remaining_ticks = MAX_TIME_SLICE;
+        proc->ready_since = proc->vruntime = 0;
     }
     return proc;
 }
@@ -374,6 +376,12 @@ copy_thread(struct proc_struct *proc, uintptr_t esp, struct trapframe *tf)
 int
 do_fork(uint32_t clone_flags, uintptr_t stack, struct trapframe *tf)
 {
+    return do_fork_estimated(clone_flags, stack, tf, 0);
+}
+
+int
+do_fork_estimated(uint32_t clone_flags, uintptr_t stack, struct trapframe *tf, uint32_t ticks)
+{
     int ret = -E_NO_FREE_PROC;
     struct proc_struct *proc;
     bool intr_flag;
@@ -389,6 +397,10 @@ do_fork(uint32_t clone_flags, uintptr_t stack, struct trapframe *tf)
     if ((proc = alloc_proc()) == NULL)
     {
         return ret;
+    }
+    if (ticks != 0)
+    {
+        proc->service_ticks = proc->remaining_ticks = ticks;
     }
     proc->parent = current;
     if ((ret = setup_kstack(proc)) != 0)

@@ -42,6 +42,12 @@ sys_exit(int64_t error_code) {
 }
 
 int
+sys_fork_estimated(uint32_t ticks)
+{
+    return syscall(SYS_fork_estimated, (uint64_t)ticks);
+}
+
+int
 sys_fork(void) {
     return syscall(SYS_fork);
 }

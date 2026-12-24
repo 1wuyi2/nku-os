@@ -11,6 +11,12 @@ exit(int error_code) {
 }
 
 int
+fork_estimated(uint32_t ticks)
+{
+    return sys_fork_estimated(ticks);
+}
+
+int
 fork(void) {
     return sys_fork();
 }

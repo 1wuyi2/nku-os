@@ -331,3 +331,32 @@ schedule()
 3. 若当前进程级别较低且有更高级进程等待，在下一时钟节拍设置 `need_resched`。
 4. 每经过 `20 * MAX_TIME_SLICE` 个非空闲节拍提升运行及就绪进程。睡眠进程再次入队时依据提升代数同步级别及配额。
 5. 用 `python3 tools/test_schedulers.py mlfq` 检查同级顺序、耗尽降级、抢占、周期提升与唤醒，并运行真实用户负载。在报告中说明混合负载数据的统计口径。
+
+---
+
+# 2411302-王乐之 AI Prompt 记录
+
+## Lab6 Challenge 1 与 Challenge 2
+
+[PROMPT]
+
+本次给 Codex 的原始请求如下，附件为 `nku-os-lab6 (1).zip`。
+
+> 完成我王乐之对应的lab6相关任务，并上传到[https://github.com/1wuyi2/nku-os.git](https://github.com/1wuyi2/nku-os.git)的lab6分支里面
+
+以下记录按实际实现整理。
+
+[RELY]
+
+依据 `report/report.md` 的分工和测试模板，阅读 `sched_class`、`wakeup_proc()`、`schedule()`、进程创建与时钟中断路径，以及已有的 `tools/test_schedulers.c` 和 `tools/test_schedulers.py`。CFS 原理参考 [Linux 内核文档](https://docs.kernel.org/scheduler/sched-design-CFS.html)。
+
+[GUARANTEE]
+
+保留默认 RR、原有 `fork()` 和官方评分文件。实验提示量独立于优先级。按固定节拍模型与用户态运行分别报告数据，保留实测日志。
+
+[SPECIFICATION]
+
+1. 在 `default_sched_jobs.c` 中实现 SJF、SRTF、HRRN 和简化 CFS，经 `SCHED` 参数选择。
+2. 增加可选的 `fork_estimated(ticks)`。SRTF 在唤醒与时钟节拍检查剩余时间，HRRN 用交叉乘法比较响应比，CFS 按权重累计虚拟时间。
+3. 在 QEMU 中验证同长 FIFO、抢占与恢复、估计耗尽、等待补偿、权重份额和唤醒。对八种策略分别进行同时到达与陆续到达的定量比较。
+4. 记录 QEMU 版本兼容问题、RR 回归、官方评分与用户程序结果。复现命令及原始输出见报告 6.4 节。

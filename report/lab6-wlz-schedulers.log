@@ -1,0 +1,52 @@
+sched class: RR_scheduler
+[rr] model ticks: response_sum=9 turnaround_sum=54 wait_sum=22 switches=5
+[rr] simultaneous ticks: response_sum=12 turnaround_sum=57 wait_sum=25 switches=5
+scheduler workload PASS
+sched class: stride_scheduler
+[stride] wrap/priority/heap/tick PASS shares=100/200/300/400/500
+[stride] model ticks: response_sum=12 turnaround_sum=54 wait_sum=22 switches=4
+[stride] simultaneous ticks: response_sum=12 turnaround_sum=52 wait_sum=20 switches=4
+scheduler workload PASS
+sched class: stride_scheduler
+[stride] wrap/priority/heap/tick PASS shares=100/200/300/400/500
+[stride] model ticks: response_sum=12 turnaround_sum=54 wait_sum=22 switches=4
+[stride] simultaneous ticks: response_sum=12 turnaround_sum=52 wait_sum=20 switches=4
+[stride] priority.c counts=[476000, 684000, 912000, 1144000, 1396000] PASS
+sched class: fcfs_scheduler
+[fcfs] arrival order/empty queue/no timer preemption PASS
+[fcfs] model ticks: response_sum=47 turnaround_sum=79 wait_sum=47 switches=2
+[fcfs] simultaneous ticks: response_sum=50 turnaround_sum=82 wait_sum=50 switches=2
+scheduler workload PASS
+sched class: mlfq_scheduler
+[mlfq] FIFO/demotion/preemption/boost/wakeup PASS
+[mlfq] model ticks: response_sum=9 turnaround_sum=59 wait_sum=27 switches=5
+[mlfq] simultaneous ticks: response_sum=12 turnaround_sum=62 wait_sum=30 switches=5
+scheduler workload PASS
+[sjf] user events: parent waiting, start job 1, start job 2, start job 0
+sched class: sjf_scheduler
+[sjf] shortest/FIFO/non-preemption PASS
+[sjf] model ticks: response_sum=47 turnaround_sum=79 wait_sum=47 switches=2
+[sjf] simultaneous ticks: response_sum=10 turnaround_sum=42 wait_sum=10 switches=2
+scheduler workload PASS
+[srtf] user events: start job 1, parent waiting, start job 2, start job 0
+sched class: srtf_scheduler
+[srtf] arrival/tie/preemption/resume/overrun PASS
+[srtf] model ticks: response_sum=1 turnaround_sum=41 wait_sum=9 switches=3
+[srtf] simultaneous ticks: response_sum=10 turnaround_sum=42 wait_sum=10 switches=2
+scheduler workload PASS
+sched class: hrrn_scheduler
+[hrrn] fractional ratio/aging/requeue PASS
+[hrrn] model ticks: response_sum=47 turnaround_sum=79 wait_sum=47 switches=2
+[hrrn] simultaneous ticks: response_sum=50 turnaround_sum=82 wait_sum=50 switches=2
+scheduler workload PASS
+sched class: cfs_scheduler
+[cfs] weights/wakeup/preemption PASS shares=100/200/300/400/500
+[cfs] model ticks: response_sum=2 turnaround_sum=46 wait_sum=14 switches=7
+[cfs] simultaneous ticks: response_sum=3 turnaround_sum=47 wait_sum=15 switches=7
+scheduler workload PASS
+sched class: cfs_scheduler
+[cfs] weights/wakeup/preemption PASS shares=100/200/300/400/500
+[cfs] model ticks: response_sum=2 turnaround_sum=46 wait_sum=14 switches=7
+[cfs] simultaneous ticks: response_sum=3 turnaround_sum=47 wait_sum=15 switches=7
+[cfs] priority.c counts=[336000, 640000, 952000, 1256000, 1620000] PASS
+LAB6 SCHEDULER TESTS PASS

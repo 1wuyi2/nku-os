@@ -42,6 +42,10 @@ SCHED_CLASS_rr := default_sched_class
 SCHED_CLASS_stride := stride_sched_class
 SCHED_CLASS_fcfs := fcfs_sched_class
 SCHED_CLASS_mlfq := mlfq_sched_class
+SCHED_CLASS_sjf := sjf_sched_class
+SCHED_CLASS_srtf := srtf_sched_class
+SCHED_CLASS_hrrn := hrrn_sched_class
+SCHED_CLASS_cfs := cfs_sched_class
 ifneq ($(strip $(SCHED)),)
 ifeq ($(SCHED_CLASS_$(SCHED)),)
 $(error Unknown scheduler SCHED=$(SCHED))

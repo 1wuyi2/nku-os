@@ -28,6 +28,8 @@ struct sched_class
     struct proc_struct *(*pick_next)(struct run_queue *rq);
     // dealer of the time-tick
     void (*proc_tick)(struct run_queue *rq, struct proc_struct *proc);
+    // Optional wakeup preemption, checked before returning to user mode.
+    bool (*preempts)(struct proc_struct *running, struct proc_struct *woken);
     /* for SMP support in the future
      *  load_balance
      *     void (*load_balance)(struct rq* rq);
@@ -47,6 +49,8 @@ struct run_queue
     uint64_t stride_clock;
     unsigned mlfq_ticks;
     unsigned mlfq_epoch;
+    uint64_t service_clock; // HRRN non-idle ticks
+    uint64_t min_vruntime;  // CFS placement floor
 };
 
 void sched_init(void);

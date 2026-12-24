@@ -78,6 +78,11 @@ void wakeup_proc(struct proc_struct *proc)
             if (proc != current)
             {
                 sched_class_enqueue(proc);
+                if (sched_class->preempts && current != NULL && current != idleproc &&
+                    current->state == PROC_RUNNABLE && sched_class->preempts(current, proc))
+                {
+                    current->need_resched = 1;
+                }
             }
         }
         else

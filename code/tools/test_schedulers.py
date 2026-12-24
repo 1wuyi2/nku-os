@@ -12,7 +12,7 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = ("rr", "stride", "fcfs", "mlfq")
+NAMES = ("rr", "stride", "fcfs", "mlfq", "sjf", "srtf", "hrrn", "cfs")
 
 
 def run_qemu(tree, timeout):
@@ -71,17 +71,31 @@ def run_policy(name, target, timeout):
         if build.returncode:
             raise RuntimeError(build.stdout)
         output = run_qemu(tree, timeout)
-        expected = {"rr": "RR", "stride": "stride", "fcfs": "fcfs", "mlfq": "mlfq"}
-        required = [f"sched class: {expected[name]}_scheduler",
-                    f"[{name}] model ticks:", "init check memory pass"]
+        expected = "RR" if name == "rr" else name
+        required = [f"sched class: {expected}_scheduler",
+                    f"[{name}] model ticks:", f"[{name}] simultaneous ticks:",
+                    "init check memory pass"]
         if name != "rr":
             required.append(f"[{name}] " + {
                 "stride": "wrap/priority/heap/tick PASS",
                 "fcfs": "arrival order/empty queue/no timer preemption PASS",
                 "mlfq": "FIFO/demotion/preemption/boost/wakeup PASS",
+                "sjf": "shortest/FIFO/non-preemption PASS",
+                "srtf": "arrival/tie/preemption/resume/overrun PASS",
+                "hrrn": "fractional ratio/aging/requeue PASS",
+                "cfs": "weights/wakeup/preemption PASS",
             }[name])
         if target == "scheduler_workload":
             required.append("scheduler workload PASS")
+        if target == "scheduler_workload" and name in ("sjf", "srtf"):
+            events = re.findall(r"start job [0-2]|parent waiting", output)
+            if name == "sjf" and events != [
+                "parent waiting", "start job 1", "start job 2", "start job 0"
+            ]:
+                raise RuntimeError(output)
+            if name == "srtf" and events[:2] != ["start job 1", "parent waiting"]:
+                raise RuntimeError(output)
+            print(f"[{name}] user events: {', '.join(events)}", flush=True)
         if any(line not in output for line in required):
             raise RuntimeError(output)
         for line in output.splitlines():
@@ -93,7 +107,7 @@ def run_policy(name, target, timeout):
                 a > b for a, b in zip(counts, counts[1:])
             ) or counts[-1] < 2 * counts[0]:
                 raise RuntimeError(output)
-            print(f"[stride] priority.c counts={counts} PASS", flush=True)
+            print(f"[{name}] priority.c counts={counts} PASS", flush=True)
 
 
 def main():
@@ -103,7 +117,7 @@ def main():
     args = parser.parse_args()
     for name in NAMES if args.policy == "all" else (args.policy,):
         run_policy(name, "scheduler_workload", args.timeout)
-        if name == "stride":
+        if name in ("stride", "cfs"):
             run_policy(name, "priority", args.timeout)
     print("LAB6 SCHEDULER TESTS PASS")
 

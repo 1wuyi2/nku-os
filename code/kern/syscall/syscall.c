@@ -12,6 +12,7 @@
 //lab5 请补充你在lab5中的代码
 static int sys_exit(uint64_t arg[]);
 static int sys_fork(uint64_t arg[]);
+static int sys_fork_estimated(uint64_t arg[]);
 static int sys_wait(uint64_t arg[]);
 static int sys_exec(uint64_t arg[]);
 static int sys_yield(uint64_t arg[]);
@@ -31,6 +32,7 @@ static int sys_lab6_set_priority(uint64_t arg[]){
 static int (*syscalls[])(uint64_t arg[]) = {
     [SYS_exit]              sys_exit,
     [SYS_fork]              sys_fork,
+    [SYS_fork_estimated]    sys_fork_estimated,
     [SYS_wait]              sys_wait,
     [SYS_exec]              sys_exec,
     [SYS_yield]             sys_yield,
@@ -54,6 +56,13 @@ sys_fork(uint64_t arg[])
 {
     struct trapframe *tf = current->tf;
     return do_fork(0, tf->gpr.sp, tf);
+}
+
+static int
+sys_fork_estimated(uint64_t arg[])
+{
+    struct trapframe *tf = current->tf;
+    return do_fork_estimated(0, tf->gpr.sp, tf, (uint32_t)arg[0]);
 }
 
 static int

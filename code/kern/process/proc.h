@@ -68,6 +68,10 @@ struct proc_struct
     uint64_t stride_stamp;
     unsigned mlfq_level;
     unsigned mlfq_epoch;
+    uint32_t service_ticks;   // Expected CPU burst, independent of priority
+    uint32_t remaining_ticks; // SRTF keeps this across preemptions
+    uint64_t ready_since;     // HRRN queue clock at last enqueue
+    uint64_t vruntime;        // CFS weighted CPU time
 };
 
 #define PF_EXITING 0x00000001 // getting shutdown
@@ -93,6 +97,7 @@ void lab6_set_priority(uint32_t priority);
 
 struct proc_struct *find_proc(int pid);
 int do_fork(uint32_t clone_flags, uintptr_t stack, struct trapframe *tf);
+int do_fork_estimated(uint32_t clone_flags, uintptr_t stack, struct trapframe *tf, uint32_t ticks);
 int do_exit(int error_code);
 int do_yield(void);
 int do_execve(const char *name, size_t len, unsigned char *binary, size_t size);
