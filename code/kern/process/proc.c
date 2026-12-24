@@ -87,6 +87,7 @@ static int user_main(void *arg);
 static int kernel_execve(const char *name, unsigned char *binary, size_t size);
 static int load_icode(unsigned char *binary, size_t size);
 
+//lab6 function1-1 2412771 update alloc_proc
 static struct proc_struct *
 alloc_proc(void)
 {
