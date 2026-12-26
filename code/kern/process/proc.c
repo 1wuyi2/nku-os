@@ -584,12 +584,7 @@ init_main(void *arg)
     }
     cprintf("all user-mode processes have quit.\n");
     cprintf("init check memory pass.\n");
-    kmonitor(NULL);
-    for (;;)
-    {
-        current->need_resched = 1;
-        schedule();
-    }
+    return 0;
 }
 
 int
